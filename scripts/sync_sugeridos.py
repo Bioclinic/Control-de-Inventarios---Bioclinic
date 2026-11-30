@@ -2,7 +2,7 @@ import os
 import openpyxl
 import requests
 
-SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
+SUPABASE_URL = os.environ["SUPABASE_SHARE_URL"].rstrip("/")
 SUPABASE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"].strip()
 PERIODO = os.environ["PERIODO"].strip()
 RUTA_EXCEL = "Planilla de Consolidado UTM Solicitud insumos mensual.xlsx"
