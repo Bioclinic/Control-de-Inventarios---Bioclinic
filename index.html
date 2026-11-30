@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Inventarios - Bioclinic</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script>
+    google.charts.load('current', { packages: ['corechart'] });
+  </script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #f0f4f8 0%, #dbeafe 100%);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      padding: 30px 15px;
+    }
+    .login-container {
+      max-width: 450px;
+      margin: 60px auto;
+      background: #ffffff;
+      padding: 35px;
+      border-radius: 14px;
+      box-shadow: 0 15px 35px rgba(36, 75, 131, 0.15);
+      border: 1px solid #e2e8f0;
+    }
+    .card-custom {
+      max-width: 1150px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 15px 35px rgba(36, 75, 131, 0.12);
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+    }
+    .header-banner {
+      background-color: #244b83;
+      color: #ffffff;
+      padding: 20px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 4px solid #e29626;
+    }
+    .logo-container-fix {
+      background: #ffffff;
+      padding: 8px 16px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .logo-container-fix svg { height: 42px; width: auto; }
+    .nav-tabs-custom { padding: 0 24px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+    .nav-tabs-custom .nav-link { border: none; color: #475569; font-weight: 600; padding: 16px 18px; border-bottom: 3px solid transparent; background: none; }
+    .nav-tabs-custom .nav-link.active { color: #244b83; border-bottom-color: #244b83; font-weight: 700; }
+    .tab-panel-content { display: none; padding: 20px; }
+    .tab-panel-content.active { display: block; }
+    .label-bold { font-weight: 600; color: #0f172a !important; margin-bottom: 8px; font-size: 0.95rem; }
+    .info-catalogo { font-size: 0.9rem; color: #1e293b; background: #f1f5f9; padding: 12px 16px; border-radius: 8px; border-left: 4px solid #e29626; margin-top: 10px; font-weight: 500; }
+    .toast-container-custom { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+    .bioclinic-toast {
+      background: #ffffff; border-radius: 10px; padding: 16px 22px; margin-bottom: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 14px;
+      transition: all 0.3s ease; border-left: 6px solid #244b83; min-width: 340px;
+    }
+    .bioclinic-toast.toast-success { border-left-color: #198754; }
+    .bioclinic-toast.toast-error { border-left-color: #dc3545; }
+    .bioclinic-toast.toast-info { border-left-color: #0dcaf0; }
+    .table-carro { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .badge-stock-size { min-width: 75px; display: inline-block; }
+  </style>
+</head>
+<body>
+
+<div id="toastContainer" class="toast-container-custom"></div>
+
+<div id="seccionLogin" class="login-container">
+  <div class="text-center mb-4">
+    <div class="logo-container-fix mb-3">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 75">
+        <g stroke-linecap="round">
+          <path d="M12,38 Q25,12 38,38 T64,38 T90,38" fill="none" stroke="#e29626" stroke-width="5"/>
+          <path d="M12,38 Q25,64 38,38 T64,38 T90,38" fill="none" stroke="#1d568f" stroke-width="5"/>
+        </g>
+        <g font-family="Arial, sans-serif">
+          <text x="105" y="38" font-weight="800" font-size="30" fill="#e29626">BIO</text>
+          <text x="156" y="38" font-weight="800" font-size="30" fill="#1d568f">CLINIC</text>
+          <text x="106" y="55" font-weight="600" font-size="11" fill="#5a6a85">LABORATORIO MÉDICO</text>
+        </g>
+      </svg>
+    </div>
+    <h5 class="fw-bold text-dark mt-2">Autenticación de Personal</h5>
+  </div>
+  <form onsubmit="event.preventDefault(); ejecutarLogin();">
+    <div class="mb-3">
+      <label class="form-label label-bold" for="loginUsuario">Usuario asignado</label>
+      <input type="text" id="loginUsuario" class="form-control" required>
+    </div>
+    <div class="mb-4">
+      <label class="form-label label-bold" for="loginClave">Contraseña de acceso</label>
+      <input type="password" id="loginClave" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-primary w-100 fw-bold" style="background-color: #244b83;">Ingresar al Sistema</button>
+    <div id="errorLogin" class="alert alert-danger mt-3 d-none small text-center"></div>
+  </form>
+</div>
+
+<div id="seccionApp" class="card card-custom d-none">
+  <div class="header-banner">
+    <div>
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-box-seam-fill text-warning fs-3"></i>
+        <h3 class="m-0 fw-bold" style="color:white;">Control de Inventarios, salidas y Mermas</h3>
+      </div>
+      <div class="mt-2 small">
+        <i class="bi bi-person-fill text-warning"></i> Operador: <span id="txtNombreUsuario" class="fw-bold"></span>
+        <span class="mx-2">|</span>
+        <a href="#" onclick="cerrarSesion()" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-right"></i> Cerrar Sesión</a>
+      </div>
+    </div>
+    <div class="logo-container-fix">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 75">
+        <g stroke-linecap="round">
+          <path d="M12,38 Q25,12 38,38 T64,38 T90,38" fill="none" stroke="#e29626" stroke-width="5"/>
+          <path d="M12,38 Q25,64 38,38 T64,38 T90,38" fill="none" stroke="#1d568f" stroke-width="5"/>
+        </g>
+        <g font-family="Arial, sans-serif">
+          <text x="105" y="38" font-weight="800" font-size="30" fill="#e29626">BIO</text>
+          <text x="156" y="38" font-weight="800" font-size="30" fill="#1d568f">CLINIC</text>
+          <text x="106" y="55" font-weight="600" font-size="11" fill="#5a6a85">LABORATORIO MÉDICO</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="nav nav-tabs nav-tabs-custom">
+    <button class="nav-link active" id="tab-manual" onclick="cambiarPestaña('panel-manual', this)">Registro Manual (Lotes)</button>
+    <button class="nav-link" id="tab-aprobaciones" onclick="cambiarPestaña('panel-aprobaciones', this)">Aprobaciones Pendientes</button>
+    <button class="nav-link" id="tab-masivo" onclick="cambiarPestaña('panel-masivo', this)">Ingreso Masivo (CSV)</button>
+    <button class="nav-link" id="tab-monitor" onclick="cambiarPestaña('panel-monitor', this)">Saldos de Bodega</button>
+    <button class="nav-link" id="tab-mermas" onclick="cambiarPestaña('panel-mermas', this)">Monitor de Mermas</button>
+    <button class="nav-link" id="tab-solicitud" onclick="cambiarPestaña('panel-solicitud', this)">Solicitud de Pedido</button>
+    <button class="nav-link d-none" id="tab-subbodegas" onclick="cambiarPestaña('panel-subbodegas', this)">Stock por Bodegas</button>
+    <button class="nav-link" id="tab-reporte-mensual" onclick="cambiarPestaña('panel-reporte-mensual', this)">Reporte Mensual</button>
+    <button class="nav-link d-none" id="tab-trazabilidad" onclick="cambiarPestaña('panel-trazabilidad', this)">Trazabilidad</button>
+  </div>
+
+  <!-- 1. REGISTRO MANUAL (LOTES) -->
+  <div id="panel-manual" class="tab-panel-content active">
+    <div class="card p-3 mb-4 bg-light border">
+      <h6 class="label-bold text-primary mb-3"><i class="bi bi-gear-fill me-1"></i> 1. Parámetros Generales del Movimiento</h6>
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label label-bold" for="tipoMovimiento">Tipo de Movimiento</label>
+          <select class="form-select" id="tipoMovimiento" onchange="alternarCamposDinamicos()" required>
+            <option value="SALIDA" selected>SALIDA (Despacho Interno / Convenios)</option>
+            <option value="INGRESO">INGRESO (Compra / Recepción)</option>
+            <option value="MERMA">MERMA (Pérdidas / Vencidos)</option>
+            <option value="AJUSTE">AJUSTE (Conteo / Inventario Manual)</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label label-bold" for="notas">Notas / Justificación General</label>
+          <input type="text" class="form-control" id="notas" placeholder="Ej: Ajuste de existencias...">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 d-none" id="bloqueProveedor">
+          <label class="form-label label-bold" for="proveedor">Proveedor Asociado</label>
+          <select class="form-select" id="proveedor">
+            <option value="">Seleccione Proveedor...</option>
+          </select>
+        </div>
+        <div class="col-md-6" id="bloqueSucursal">
+          <label class="form-label label-bold" for="sucursal">Convenio o Sucursal de Destino</label>
+          <select class="form-select" id="sucursal">
+            <option value="">Seleccione Destino...</option>
+          </select>
+        </div>
+        <div class="col-md-6 d-none" id="bloqueFactura">
+          <label class="form-label label-bold" for="factura">Nº Factura / Documento</label>
+          <input type="text" class="form-control" id="factura">
+        </div>
+      </div>
+
+      <div class="row mt-2">
+        <div class="col-md-6 d-none" id="bloqueBodegaOrigen">
+          <label class="form-label label-bold" for="bodegaOrigen">Bodega de Origen</label>
+          <select class="form-select" id="bodegaOrigen">
+            <option value="BULNES" selected>BULNES</option>
+            <option value="PENINSULA">PENINSULA</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-3 mb-4 border" style="background-color: #f8fafc;">
+      <h6 class="label-bold text-secondary mb-3"><i class="bi bi-plus-circle-fill me-1"></i> 2. Agregar Insumos al Lote Corriente</h6>
+      <div class="row align-items-end g-3">
+        <div class="col-md-4">
+          <label class="form-label label-bold" for="txtInputInsumo">Busque o seleccione el Insumo</label>
+          <input type="text" class="form-control" id="txtInputInsumo" list="listaInsumosDinamica" placeholder="Escriba para buscar..." oninput="mostrarMetadataInsumo()">
+          <datalist id="listaInsumosDinamica"></datalist>
+          <div id="boxMetadata" class="info-catalogo d-none"></div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label label-bold" for="cantidad">Cantidad</label>
+          <input type="number" step="0.01" class="form-control" id="cantidad" oninput="validarStockDisponible()" value="1">
+          <div id="alertaStockInsuficiente" class="text-danger small mt-1 d-none">❌ Supera stock.</div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label label-bold" for="vencimientoIndividual"><i class="bi bi-calendar2-week"></i> F. Vencimiento</label>
+          <input type="date" class="form-control" id="vencimientoIndividual">
+        </div>
+        <div class="col-md-3">
+          <button type="button" onclick="agregarInsumoAlLoteManual()" class="btn btn-dark w-100 fw-bold">
+            <i class="bi bi-plus-square-fill me-1"></i> Incluir en el Lote
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <h6 class="label-bold"><i class="bi bi-layers-half text-warning me-1"></i> Materiales en el Lote de Registro Actual</h6>
+      <table class="table table-bordered table-striped table-carro align-middle">
+        <thead class="table-secondary small text-uppercase">
+          <tr>
+            <th>Código</th>
+            <th>Descripción</th>
+            <th style="width: 15%;" class="text-center">Cantidad</th>
+            <th style="width: 20%;" class="text-center">Vencimiento</th>
+            <th style="width: 10%; text-align:center;">Quitar</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyLoteManual">
+          <tr><td colspan="5" class="text-center text-muted py-3">No has agregado ningún elemento a este lote.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <button type="button" onclick="procesarLoteManualCompleto()" class="btn btn-primary w-100 p-3 fw-bold fs-5" id="btnGuardarLoteManual" style="background-color: #244b83;" disabled>
+      <i class="bi bi-cloud-arrow-up-fill me-1"></i> Guardar Lote de Movimientos en Historial
+    </button>
+  </div>
+
+  <!-- 2. APROBACIONES PENDIENTES -->
+  <div id="panel-aprobaciones" class="tab-panel-content">
+    <div id="subseccionPreAprobacionDT" class="card p-3 mb-4 border-warning bg-light d-none">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 id="tituloBandejaPreAprobacion" class="label-bold m-0 text-dark"><i class="bi bi-shield-check text-warning me-2"></i>Bandeja de Pre-Aprobación (Director Técnico)</h5>
+          <small id="subtituloSucursalesCoordinador" class="text-muted fw-semibold d-none"></small>
+        </div>
+        <button class="btn btn-sm btn-outline-dark fw-bold" onclick="cargarPedidosPreAprobacionDT()">🔄 Actualizar Aprobaciones</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle">
+          <thead class="table-warning text-dark">
+            <tr>
+              <th style="width: 5%;" class="text-center"><input type="checkbox" id="checkTodosDT" onchange="seleccionarTodosDT(this)"></th>
+              <th>Fecha/Hora</th>
+              <th>Solicitante</th>
+              <th>Sucursal Origen</th>
+              <th>Código</th>
+              <th>Descripción</th>
+              <th style="width: 8%;" class="text-center">U.M.</th>
+              <th style="width: 12%;" class="text-center">Cantidad</th>
+              <th>Observaciones del Solicitante</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPreAprobacionDT">
+            <tr><td colspan="9" class="text-center text-muted">No hay solicitudes esperando aprobación.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-3 p-3 bg-white border rounded d-flex justify-content-between align-items-center">
+        <div>
+          <span class="fw-bold text-secondary">Ítems seleccionados: </span>
+          <span id="lblContadorDT" class="badge bg-warning text-dark fs-6">0</span>
+        </div>
+        <button type="button" id="btnLiberarDT" onclick="ejecutarLiberacionMasivaDT()" class="btn btn-success p-2 px-4 fw-bold fs-6">
+          <i class="bi bi-check-all me-2"></i> Aprobar Seleccionados
+        </button>
+      </div>
+    </div>
+
+    <div id="subseccionAdminPedidos" class="card p-3 mb-4 border-primary bg-light d-none">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="label-bold m-0 text-dark"><i class="bi bi-bell-fill text-primary me-2"></i>Bandeja de Despacho de Pedidos Internos (Bodega)</h5>
+        <button class="btn btn-sm btn-outline-dark fw-bold" onclick="cargarPedidosPendientesAdmin()">🔄 Actualizar Bandeja</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle">
+          <thead class="table-dark">
+            <tr>
+              <th style="width: 4%;" class="text-center"><input type="checkbox" id="checkTodosPedidos" onchange="seleccionarTodosLosPedidos(this)"></th>
+              <th style="width: 10%;">Fecha/Hora</th>
+              <th style="width: 11%;">Solicitante</th>
+              <th style="width: 11%;">Sucursal Origen</th>
+              <th style="width: 10%;">Código</th>
+              <th style="width: 20%;">Descripción</th>
+              <th style="width: 6%;" class="text-center">U.M.</th>
+              <th style="width: 8%;" class="text-center">Cant. Solicitada</th>
+              <th style="width: 6%;" class="text-center">Stock Bodega</th>
+              <th style="width: 9%;" class="text-center">F. Vencimiento</th>
+              <th style="width: 5%;">Observaciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAdminPedidos">
+            <tr><td colspan="11" class="text-center text-muted">No hay solicitudes pendientes en este momento.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-3 p-3 bg-white border rounded d-flex justify-content-between align-items-center">
+        <div>
+          <span class="fw-bold text-secondary">Ítems seleccionados: </span>
+          <span id="lblContadorSeleccionados" class="badge bg-primary fs-6">0</span>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" id="btnDescartarSeleccionados" onclick="descartarPedidosSeleccionados()" class="btn btn-outline-danger p-2 px-3 fw-bold fs-6" disabled>
+            <i class="bi bi-trash3 me-1"></i> Descartar Seleccionados
+          </button>
+          <button type="button" id="btnDespachoGlobal" onclick="procesarDespachoMasivoGlobal()" class="btn btn-primary p-2 px-4 fw-bold fs-6" disabled>
+            <i class="bi bi-truck me-2"></i> Despachar Todo lo Seleccionado
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. INGRESO MASIVO CSV -->
+  <div id="panel-masivo" class="tab-panel-content">
+    <h5 class="label-bold"><i class="bi bi-filetype-csv text-success me-2"></i>Importación Masiva de Movimientos (.CSV)</h5>
+    <div class="card p-4 bg-light">
+      <p class="small text-muted">Formato esperado por fila: <code>tipo,destino_origen,id_insumo,cantidad,fecha_vencimiento,bodega_origen,notas</code></p>
+      <input type="file" id="archivoCSV" class="form-control mb-3" accept=".csv">
+      <button onclick="procesarArchivoCSV()" class="btn btn-dark fw-bold">Procesar e Importar Filas</button>
+    </div>
+  </div>
+
+  <!-- 4. MONITOR SALDOS -->
+  <div id="panel-monitor" class="tab-panel-content">
+    <div class="row align-items-center mb-2">
+      <div class="col-8 col-sm-9">
+        <h5 class="label-bold m-0">Saldos de Bodega en Tiempo Real</h5>
+        <small class="text-muted fw-bold">Nº Registro: PO-ADM-02-R5</small>
+      </div>
+      <div class="col-4 col-sm-3 text-end">
+        <button class="btn btn-outline-primary btn-sm fw-bold" onclick="recargarTablaMonitor()">🔄 Sincronizar Stock</button>
+      </div>
+    </div>
+    <div class="mb-3">
+      <input type="text" id="txtBuscarMonitor" class="form-control" placeholder="🔍 Escriba código o nombre de insumo para filtrar al instante..." oninput="filtrarMonitorSaldos()">
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered mt-3 align-middle" id="tablaSaldosBodega">
+        <thead class="table-dark">
+          <tr>
+            <th>Código</th>
+            <th>Descripción</th>
+            <th>Categoría</th>
+            <th>U.M</th>
+            <th class="text-center">Stock Final</th>
+            <th class="text-end">Valor Total</th>
+            <th class="text-center">Estado</th>
+            <th class="text-center">Proy. Trimestral</th>
+            <th class="text-center">Proy. Anual</th>
+            <th class="text-center">Alerta Cobertura</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyMonitor"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. MONITOR MERMAS -->
+  <div id="panel-mermas" class="tab-panel-content">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <div>
+        <h5 class="label-bold m-0 text-danger"><i class="bi bi-trash3-fill me-2"></i>Historial de Mermas Valorizadas</h5>
+        <small class="text-muted fw-bold">Nº Registro: PO-ADM-02-R6</small>
+      </div>
+      <div>
+        <button class="btn btn-warning btn-sm text-dark fw-bold me-2" onclick="abrirModalGraficoMermas()">
+          <i class="bi bi-bar-chart-line me-1"></i> Historial Mermas Valorizadas
+        </button>
+        <button class="btn btn-outline-danger btn-sm fw-bold" onclick="recargarTablaMermas()">🔄 Sincronizar Mermas</button>
+      </div>
+    </div>
+    <table class="table table-striped table-bordered mt-3 align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Código</th>
+          <th>Descripción del Material</th>
+          <th class="text-center">U.M.</th>
+          <th class="text-center">Cantidad</th>
+          <th class="text-end">Valorizado Pérdida</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyMermas">
+        <tr><td colspan="5" class="text-center py-4 text-muted">Cargando registros...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 6. STOCK POR BODEGAS -->
+  <div id="panel-subbodegas" class="tab-panel-content">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h5 class="m-0 text-primary fw-bold"><i class="bi bi-houses-fill me-2"></i>Desglose Interno por Bodega</h5>
+        <small class="text-muted fw-bold">Vista exclusiva de Administración y Finanzas</small>
+      </div>
+      <button class="btn btn-outline-primary btn-sm fw-bold" onclick="recargarTablaSubbodegas()">🔄 Sincronizar Bodegas</button>
+    </div>
+    <div class="mb-3">
+      <input type="text" id="txtBuscarSubbodegas" class="form-control" placeholder="🔍 Buscar insumo por código o nombre..." oninput="filtrarSubbodegas()">
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th style="width: 15%;">Código</th>
+            <th style="width: 40%;">Nombre / Descripción</th>
+            <th style="width: 15%;" class="text-center">Stock Final (ISO)</th>
+            <th style="width: 15%;" class="text-center">Bodega Bulnes</th>
+            <th style="width: 15%;" class="text-center">Bodega Península</th>
+          </tr>
+        </thead>
+        <tbody id="tbodySubbodegas">
+          <tr><td colspan="5" class="text-center py-4 text-muted">Cargando datos por bodega...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. REPORTE MENSUAL -->
+  <div id="panel-reporte-mensual" class="tab-panel-content">
+    <div class="card p-3 mb-4 bg-white border border-primary">
+      <h5 class="label-bold text-primary mb-3"><i class="bi bi-file-earmark-bar-graph-fill me-2"></i>Reporte Mensual de Pedidos vs. Despachos</h5>
+      <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label label-bold" for="reporteSucursalSelect">Seleccione Sucursal</label>
+          <select class="form-select" id="reporteSucursalSelect"></select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label label-bold" for="reporteMesSelect">Mes</label>
+          <select class="form-select" id="reporteMesSelect">
+            <option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option>
+            <option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option>
+            <option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option>
+            <option value="10">Octubre</option><option value="11" selected>Noviembre</option><option value="12">Diciembre</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label label-bold" for="reporteAnioInput">Año</label>
+          <input type="number" class="form-control" id="reporteAnioInput" value="2026">
+        </div>
+        <div class="col-md-2">
+          <button type="button" class="btn btn-primary w-100 fw-bold" onclick="consultarReporteMensualBackend()">
+            <i class="bi bi-search me-1"></i> Generar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-3 shadow-sm bg-white">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="m-0 text-dark fw-bold">Sucursal: <span id="lblSucursalReporte" class="text-primary">-</span></h5>
+          <span class="badge bg-secondary fs-6 mt-1">Período: <span id="lblMesAnioReporte">-</span></span>
+        </div>
+        <button type="button" class="btn btn-danger fw-bold shadow-sm" id="btnDescargarPdfReporte" onclick="descargarPdfReporteMensual()" disabled>
+          <i class="bi bi-file-earmark-pdf-fill me-1"></i> Imprimir / Descargar PDF
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-striped table-bordered align-middle">
+          <thead class="table-dark">
+            <tr>
+              <th>INSUMO</th>
+              <th class="text-center" style="width: 7%;">U.M.</th>
+              <th class="text-center" style="width: 11%;">CANT. PEDIDO</th>
+              <th class="text-center" style="width: 15%;">N° SOLICITUD</th>
+              <th class="text-center" style="width: 12%;">CANT. DESPACHADA</th>
+              <th class="text-center" style="width: 11%;">DIFERENCIA</th>
+              <th class="text-center" style="width: 15%;">N° SALIDA</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyReporteMensual">
+            <tr><td colspan="7" class="text-center text-muted py-4">Seleccione los parámetros y presione Generar.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. SOLICITUD DE PEDIDO -->
+  <div id="panel-solicitud" class="tab-panel-content">
+    <div class="card p-3 mb-4 bg-white border border-primary">
+      <h5 class="label-bold text-primary mb-3"><i class="bi bi-file-earmark-plus-fill me-2"></i>Módulo de Solicitud de Pedido Interno</h5>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label label-bold" for="pedidoSucursalOrigen">Identifique su Sucursal Solicitante</label>
+          <select class="form-select" id="pedidoSucursalOrigen" onchange="actualizarCatalogoPorSucursalUTM()"></select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label label-bold" for="pedidoPeriodoSugerido">Período Sugerido</label>
+          <input type="month" class="form-control" id="pedidoPeriodoSugerido" value="2026-11" onchange="actualizarCatalogoPorSucursalUTM()">
+        </div>
+        <div class="col-md-5">
+          <label class="form-label label-bold" for="pedidoNotas">Comentarios / Observaciones del Pedido</label>
+          <input type="text" class="form-control" id="pedidoNotas" placeholder="Ej: Reposición semanal...">
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <h6 class="label-bold"><i class="bi bi-list-check text-success me-1"></i> Listado de Materiales Disponibles para Solicitud</h6>
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped table-carro align-middle">
+          <thead class="table-primary small text-uppercase">
+            <tr>
+              <th style="width: 12%;">Código</th>
+              <th>Descripción del Material</th>
+              <th style="width: 8%; text-align:center;">U.M.</th>
+              <th style="width: 10%; text-align:center;">Stock</th>
+              <th style="width: 12%; text-align:center;">Sugerido</th>
+              <th style="width: 14%; text-align:center;">Cantidad a Solicitar</th>
+              <th style="width: 15%;">Observaciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCarroPedido">
+            <tr><td colspan="7" class="text-center text-muted py-3">Cargando catálogo...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <button type="button" onclick="enviarPedidoFijoAlServidor()" class="btn btn-success w-100 p-3 fw-bold fs-5" id="btnEnviarPedido">
+      <i class="bi bi-send-check-fill me-1"></i> Despachar Solicitud de Pedido a Bodega
+    </button>
+  </div>
+
+  <!-- 9. TRAZABILIDAD -->
+  <div id="panel-trazabilidad" class="tab-panel-content">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div>
+        <h5 class="label-bold m-0 text-primary"><i class="bi bi-diagram-3-fill me-2"></i>Trazabilidad de Solicitudes</h5>
+        <small class="text-muted fw-bold">Fechas y horas de solicitud, Coordinador, V°B° Director Técnico y vencimiento</small>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="cargarModuloTrazabilidad()">🔄 Actualizar Trazabilidad</button>
+        <button type="button" class="btn btn-success btn-sm fw-bold" onclick="exportarTrazabilidadExcel()">
+          <i class="bi bi-file-earmark-excel-fill me-1"></i> Exportar Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-2 mb-3">
+      <div class="col-md-3">
+        <label class="form-label small fw-bold mb-1" for="filtroMesTrazabilidad">Mes</label>
+        <select id="filtroMesTrazabilidad" class="form-select form-select-sm" onchange="filtrarTrazabilidad()">
+          <option value="">Todos los meses</option>
+          <option value="2026-01">Enero 2026</option>
+          <option value="2026-02">Febrero 2026</option>
+          <option value="2026-03">Marzo 2026</option>
+          <option value="2026-04">Abril 2026</option>
+          <option value="2026-05">Mayo 2026</option>
+          <option value="2026-06">Junio 2026</option>
+          <option value="2026-07">Julio 2026</option>
+          <option value="2026-08">Agosto 2026</option>
+          <option value="2026-09">Septiembre 2026</option>
+          <option value="2026-10">Octubre 2026</option>
+          <option value="2026-11">Noviembre 2026</option>
+          <option value="2026-12">Diciembre 2026</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-bold mb-1" for="filtroSucursalTrazabilidad">Sucursal</label>
+        <select id="filtroSucursalTrazabilidad" class="form-select form-select-sm" onchange="filtrarTrazabilidad()">
+          <option value="">Todas las sucursales</option>
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small fw-bold mb-1" for="txtBuscarTrazabilidad">Búsqueda rápida</label>
+        <input type="text" id="txtBuscarTrazabilidad" class="form-control form-control-sm" placeholder="🔍 Filtrar por sucursal, insumo, solicitante o folio..." oninput="filtrarTrazabilidad()">
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered align-middle small">
+        <thead class="table-dark">
+          <tr>
+            <th>F. y Hora Solicitud</th>
+            <th>F. y Hora Aprob. Coordinador</th>
+            <th>F. y Hora V°B° Dir. Técnico</th>
+            <th>Sucursal</th>
+            <th>Insumo</th>
+            <th class="text-center">Cantidad</th>
+            <th class="text-center">U.M.</th>
+            <th class="text-center">Fecha Vcto</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyTrazabilidad">
+          <tr><td colspan="8" class="text-center text-muted py-4">Cargando trazabilidad...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GRÁFICO MERMAS -->
+<div class="modal fade" id="modalGraficoMermas" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="bi bi-bar-chart-line me-2"></i>Resumen Histórico de Mermas</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center">
+        <div id="mermasChartContainer" style="width: 100%; height: 400px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar Ventana</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://inbjanhqikoqozsxcwnk.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_RnxQUIpE2Ak-2Q2VnXPFHA_xHwAdW59";
+  const DIRECCION_MATRIZ = "Juan Antonio Ríos #2889";
+  const TABLA_INVENTARIO = "Inventario_Actual";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const FIRMA_ENTREGA_SRC = "https://inbjanhqikoqozsxcwnk.supabase.co/storage/v1/object/public/firmas/firmaNathy.png";
+
+  const SUCURSALES_CONOCIDAS = [
+    "HEMATOLOGIA", "MICROBIOLOGIA", "INMUNOQUIMICA",
+    "UTM ALTOBIO", "UTM BIOSUR", "UTM PENINSULA", "UTM BIOPRAT", "UTM ALTOBIOSUR",
+    "ADM ALTOBIO", "ADM BIOSUR", "ADM PENINSULA", "ADM BIOPRAT", "ADM ALTOBIOSUR",
+    "BIOEXPRESS", "ADMINISTRACION", "ESACHS", "MAHO", "CORMUDESI", "KUNAMASTA"
+  ];
+
+  const MATRIZ_USUARIOS = {
+    "COORDINADORLAB": {
+      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones"],
+      sucursales: ["HEMATOLOGIA", "MICROBIOLOGIA", "INMUNOQUIMICA"],
+      esCoordinador: true
+    },
+    "COORDINADORUTM": {
+      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones"],
+      sucursales: ["UTM ALTOBIO", "UTM BIOSUR", "UTM PENINSULA", "UTM BIOPRAT", "UTM ALTOBIOSUR"],
+      esCoordinador: true
+    },
+    "COORDINADORADM": {
+      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones"],
+      sucursales: ["ADM ALTOBIO", "ADM BIOSUR", "ADM PENINSULA", "ADM BIOPRAT", "BIOEXPRESS", "ADM ALTOBIOSUR"],
+      esCoordinador: true
+    },
+    "FINANZAS": {
+      modulos: ["tab-manual", "tab-monitor", "tab-mermas", "tab-subbodegas"],
+      sucursales: null
+    },
+    "BODEGA": {
+      modulos: ["tab-solicitud", "tab-reporte-mensual"],
+      sucursales: ["ESACHS", "MAHO"]
+    },
+    "DIRECTORTECNICO": {
+      modulos: ["tab-aprobaciones", "tab-mermas", "tab-subbodegas", "tab-trazabilidad"],
+      sucursales: null,
+      esDT: true
+    },
+    "ADMIN": {
+      modulos: ["tab-solicitud", "tab-manual", "tab-aprobaciones", "tab-masivo", "tab-monitor", "tab-subbodegas", "tab-mermas", "tab-trazabilidad", "tab-reporte-mensual"],
+      sucursales: null,
+      esAdmin: true
+    },
+    "ADMINISTRACION": {
+      modulos: ["tab-solicitud", "tab-manual", "tab-aprobaciones", "tab-masivo", "tab-monitor", "tab-subbodegas", "tab-mermas", "tab-trazabilidad", "tab-reporte-mensual"],
+      sucursales: null,
+      esAdmin: true
+    }
+  };
+
+  var USUARIO_LOGUEADO = "";
+  var ROL_LOGUEADO = "";
+  var CONFIG_USUARIO_ACTUAL = null;
+  var SESION_ES_UTM = false;
+  var LOTE_MANUAL_ITEMS = [];
+  var PEDIDOS_CARGADOS_CACHE = [];
+  var INSUMOS_MONITOR_CACHE = [];
+  var TRAZABILIDAD_CACHE = [];
+  var TRAZABILIDAD_FILTRADA_CACHE = [];
+  var ULTIMO_REPORTE_MENSUAL = null;
+
+  const PLANILLAS_POR_SUCURSAL = {
+    "MAHO": "Solicitud MAHO",
+    "ESACHS": "Solicitud MAHO",
+    "KUNAMASTA": "Solicitud MAHO",
+    "ADMINISTRACION": "Solicitud Administracion",
+    "HEMATOLOGIA": "Solicitud LAB",
+    "MICROBIOLOGIA": "Solicitud LAB",
+    "INMUNOQUIMICA": "Solicitud LAB",
+    "ADM ALTOBIO": "Solicitud ADM",
+    "ADM BIOSUR": "Solicitud ADM",
+    "ADM PENINSULA": "Solicitud ADM",
+    "ADM BIOPRAT": "Solicitud ADM",
+    "ADM ALTOBIOSUR": "Solicitud ADM",
+    "BIOEXPRESS": "Solicitud ADM",
+    "UTM BIOSUR": "UTM BIOSUR",
+    "UTM ALTOBIO": "UTM ALTOBIO",
+    "UTM PENINSULA": "UTM PENINSULA",
+    "UTM BIOPRAT": "UTM BIOPRAT",
+    "UTM ALTOBIOSUR": "UTM ALTOBIOSUR"
+  };
+
+  const PLANILLAS_CODIGOS = {
+    "Solicitud MAHO": [
+      "9780100000148", "9780100000155", "9780100003262", "9780100003651", "9780100003040",
+      "9780100000278", "9780100000285", "9780100000421", "9780100000445", "9780100000513",
+      "9780100000520", "9780100003033", "9780100000582", "9780100003637", "9780100000605",
+      "9780100000612", "9780100000629", "9780100000698", "9780100000704", "9780100003620",
+      "9780100000759", "9780100000766", "9780100000773", "9780100000834", "9780100000551",
+      "9780100000889", "9780100000902", "9780100000919", "9780100000957", "9780100000964",
+      "9780100001084", "9780100001091", "9780100001107", "9780100001183", "9780100001206",
+      "9780100003729", "9780100001213", "9780100001220", "9780100001237", "9780100001251",
+      "9780100001275", "9780100001367", "9780100001473", "9780100001480", "9780100001619",
+      "9780100001633", "9780100001718", "9780100001725", "9780100001756", "9780100003712",
+      "9780100001763", "9780100001787", "9780100001794", "9780100001855", "9780100001923",
+      "9780100002012", "9780100002029", "9780100002043", "9780100002050", "9780100002098",
+      "9780100002104", "9780100002180", "9780100002197", "9780100002265", "9780100002289",
+      "9780100002296", "9780100002302", "9780100002319", "9780100002364", "9780100002371",
+      "9780100002388", "9780100002401", "9780100002395", "9780100002418", "9780100002463",
+      "9780100002494", "9780100002548", "9780100002562", "9780100002593", "9780100002609",
+      "9780100002647", "9780100002654", "9780100002630", "9780100002692", "9780100001411",
+      "9780100001428", "9780100001435", "9780100002722"
+    ],
+    "UTM BIOSUR": [
+      "9780100000018", "9780100000049", "9780100000056", "9780100000063", "9780100000070",
+      "9780100000094", "9780100000117", "9780100001954", "9780100000124", "9780100000131",
+      "9780100000148", "9780100000155", "9780100000186", "9780100000216", "9780100000223",
+      "9780100000230", "9780100000247", "9780100000261", "9780100000278", "9780100000360",
+      "9780100000384", "9780100000391", "9780100000452", "9780100000469", "9780100000476",
+      "9780100000667", "9780100000674", "9780100000704", "9780100000728", "9780100000773",
+      "9780100000810", "9780100000827", "9780100000889", "9780100000902", "9780100000919",
+      "9780100000933", "9780100000940", "9780100000957", "9780100000964", "9780100000995",
+      "9780100001022", "9780100001008", "9780100001015", "9780100001039", "9780100001046",
+      "9780100001053", "9780100001060", "9780100001077", "9780100001107", "9780100001138",
+      "9780100001145", "9780100001152", "9780100001169", "9780100001176", "9780100001183",
+      "9780100001190", "9780100003019", "9780100001213", "9780100001237", "9780100001251",
+      "9780100001299", "9780100001367", "9780100001381", "9780100001398", "9780100001404",
+      "9780100001480", "9780100001510", "9780100001992", "9780100001596", "9780100001602",
+      "9780100001619", "9780100001640", "9780100001664", "9780100001671", "9780100001718",
+      "9780100001763", "9780100001787", "9780100001800", "9780100001848", "9780100001923",
+      "9780100001947", "9780100002043", "9780100002111", "9780100002128", "9780100002135",
+      "9780100002159", "9780100003613", "9780100002470", "9780100002555", "9780100003491",
+      "9780100002562", "9780100002579", "9780100002586", "9780100002593", "9780100002647",
+      "9780100002654", "9780100002678", "9780100002630", "9780100002791", "9780100002685",
+      "9780100002692", "9780100002708", "9780100002715", "9780100001411", "9780100001428",
+      "9780100001435", "9780100003590", "9780100003354"
+    ],
+    "Solicitud Administracion": [
+      "9780100000148", "9780100000155", "9780100003651", "9780100003040", "9780100000421",
+      "9780100000438", "9780100000513", "9780100000520", "9780100003033", "9780100000605",
+      "9780100000612", "9780100000629", "9780100003637", "9780100000698", "9780100000704",
+      "9780100000759", "9780100000766", "9780100000773", "9780100000919", "9780100000964",
+      "9780100001084", "9780100001091", "9780100001206", "9780100003729", "9780100001213",
+      "9780100001237", "9780100001220", "9780100001251", "9780100001275", "9780100001473",
+      "9780100001619", "9780100001633", "9780100001718", "9780100001367", "9780100001756",
+      "9780100003712", "9780100001725", "9780100001732", "9780100001787", "9780100001794",
+      "9780100001855", "9780100001923", "9780100001947", "9780100002012", "9780100002005",
+      "9780100002029", "9780100002043", "9780100002050", "9780100002098", "9780100002104",
+      "9780100002180", "9780100002197", "9780100002272", "9780100002463", "9780100002289",
+      "9780100002296", "9780100002302", "9780100002319", "9780100002364", "9780100002371",
+      "9780100002388", "9780100002401", "9780100002395", "9780100002418", "9780100002494",
+      "9780100003569", "9780100003675", "9780100000247", "9780100003682", "9780100003415",
+      "9780100003699"
+    ],
+    "UTM ALTOBIO": [
+      "9780100000018", "9780100000049", "9780100000056", "9780100000063", "9780100000070",
+      "9780100000094", "9780100000117", "9780100001954", "9780100000124", "9780100000131",
+      "9780100000148", "9780100000155", "9780100000186", "9780100000216", "9780100000223",
+      "9780100000230", "9780100000247", "9780100000261", "9780100000278", "9780100000360",
+      "9780100000384", "9780100000391", "9780100000452", "9780100000469", "9780100000476",
+      "9780100000667", "9780100000674", "9780100000704", "9780100000728", "9780100000773",
+      "9780100000810", "9780100000827", "9780100000889", "9780100000902", "9780100000919",
+      "9780100000933", "9780100000940", "9780100000957", "9780100000964", "9780100000995",
+      "9780100001022", "9780100001008", "9780100001015", "9780100001039", "9780100001046",
+      "9780100001053", "9780100001060", "9780100001077", "9780100001107", "9780100001138",
+      "9780100001145", "9780100001152", "9780100001169", "9780100001176", "9780100001183",
+      "9780100001190", "9780100003019", "9780100001213", "9780100001237", "9780100001251",
+      "9780100001299", "9780100001367", "9780100001381", "9780100001398", "9780100001404",
+      "9780100001480", "9780100001510", "9780100001992", "9780100001596", "9780100001602",
+      "9780100001619", "9780100001640", "9780100001664", "9780100001671", "9780100001718",
+      "9780100001763", "9780100001787", "9780100001800", "9780100001848", "9780100001923",
+      "9780100001947", "9780100002043", "9780100002111", "9780100002128", "9780100002135",
+      "9780100002159", "9780100003613", "9780100002470", "9780100002555", "9780100003491",
+      "9780100002562", "9780100002579", "9780100002586", "9780100002593", "9780100002647",
+      "9780100002654", "9780100002678", "9780100002630", "9780100002791", "9780100002685",
+      "9780100002692", "9780100002708", "9780100002715", "9780100001411", "9780100001428",
+      "9780100001435", "9780100003590", "9780100003354"
+    ],
+    "UTM PENINSULA": [
+      "9780100000018", "9780100000049", "9780100000056", "9780100000063", "9780100000070",
+      "9780100000094", "9780100000117", "9780100001954", "9780100000124", "9780100000131",
+      "9780100000148", "9780100000155", "9780100000186", "9780100000216", "9780100000223",
+      "9780100000230", "9780100000247", "9780100000261", "9780100000278", "9780100000360",
+      "9780100000384", "9780100000391", "9780100000452", "9780100000469", "9780100000476",
+      "9780100000667", "9780100000674", "9780100000704", "9780100000728", "9780100000773",
+      "9780100000810", "9780100000827", "9780100000889", "9780100000902", "9780100000919",
+      "9780100000933", "9780100000940", "9780100000957", "9780100000964", "9780100000995",
+      "9780100001022", "9780100001008", "9780100001015", "9780100001039", "9780100001046",
+      "9780100001053", "9780100001060", "9780100001077", "9780100001107", "9780100001138",
+      "9780100001145", "9780100001152", "9780100001169", "9780100001176", "9780100001183",
+      "9780100001190", "9780100003019", "9780100001213", "9780100001237", "9780100001251",
+      "9780100001299", "9780100001367", "9780100001381", "9780100001398", "9780100001404",
+      "9780100001480", "9780100001510", "9780100001992", "9780100001596", "9780100001602",
+      "9780100001619", "9780100001640", "9780100001664", "9780100001671", "9780100001718",
+      "9780100001763", "9780100001787", "9780100001800", "9780100001848", "9780100001923",
+      "9780100001947", "9780100002043", "9780100002111", "9780100002128", "9780100002135",
+      "9780100002159", "9780100003613", "9780100002470", "9780100002555", "9780100003491",
+      "9780100002562", "9780100002579", "9780100002586", "9780100002593", "9780100002647",
+      "9780100002654", "9780100002678", "9780100002630", "9780100002791", "9780100002685",
+      "9780100002692", "9780100002708", "9780100002715", "9780100001411", "9780100001428",
+      "9780100001435", "9780100003590", "9780100003354"
+    ],
+    "UTM BIOPRAT": [
+      "9780100000018", "9780100000049", "9780100000056", "9780100000063", "9780100000070",
+      "9780100000094", "9780100000117", "9780100001954", "9780100000124", "9780100000131",
+      "9780100000148", "9780100000155", "9780100000186", "9780100000216", "9780100000223",
+      "9780100000230", "9780100000247", "9780100000261", "9780100000278", "9780100000360",
+      "9780100000384", "9780100000391", "9780100000452", "9780100000469", "9780100000476",
+      "9780100000667", "9780100000674", "9780100000704", "9780100000728", "9780100000773",
+      "9780100000810", "9780100000827", "9780100000889", "9780100000902", "9780100000919",
+      "9780100000933", "9780100000940", "9780100000957", "9780100000964", "9780100000995",
+      "9780100001022", "9780100001008", "9780100001015", "9780100001039", "9780100001046",
+      "9780100001053", "9780100001060", "9780100001077", "9780100001107", "9780100001138",
+      "9780100001145", "9780100001152", "9780100001169", "9780100001176", "9780100001183",
+      "9780100001190", "9780100003019", "9780100001213", "9780100001237", "9780100001251",
+      "9780100001299", "9780100001367", "9780100001381", "9780100001398", "9780100001404",
+      "9780100001480", "9780100001510", "9780100001992", "9780100001596", "9780100001602",
+      "9780100001619", "9780100001640", "9780100001664", "9780100001671", "9780100001718",
+      "9780100001763", "9780100001787", "9780100001800", "9780100001848", "9780100001923",
+      "9780100001947", "9780100002043", "9780100002111", "9780100002128", "9780100002135",
+      "9780100002159", "9780100003613", "9780100002470", "9780100002555", "9780100003491",
+      "9780100002562", "9780100002579", "9780100002586", "9780100002593", "9780100002647",
+      "9780100002654", "9780100002678", "9780100002630", "9780100002791", "9780100002685",
+      "9780100002692", "9780100002708", "9780100002715", "9780100001411", "9780100001428",
+      "9780100001435", "9780100003590", "9780100003354"
+    ],
+    "UTM ALTOBIOSUR": [
+      "9780100000018", "9780100000049", "9780100000056", "9780100000063", "9780100000070",
+      "9780100000094", "9780100000117", "9780100001954", "9780100000124", "9780100000131",
+      "9780100000148", "9780100000155", "9780100000186", "9780100000216", "9780100000223",
+      "9780100000230", "9780100000247", "9780100000261", "9780100000278", "9780100000360",
+      "9780100000384", "9780100000391", "9780100000452", "9780100000469", "9780100000476",
+      "9780100000667", "9780100000674", "9780100000704", "9780100000728", "9780100000773",
+      "9780100000810", "9780100000827", "9780100000889", "9780100000902", "9780100000919",
+      "9780100000933", "9780100000940", "9780100000957", "9780100000964", "9780100000995",
+      "9780100001022", "9780100001008", "9780100001015", "9780100001039", "9780100001046",
+      "9780100001053", "9780100001060", "9780100001077", "9780100001107", "9780100001138",
+      "9780100001145", "9780100001152", "9780100001169", "9780100001176", "9780100001183",
+      "9780100001190", "9780100003019", "9780100001213", "9780100001237", "9780100001251",
+      "9780100001299", "9780100001367", "9780100001381", "9780100001398", "9780100001404",
+      "9780100001480", "9780100001510", "9780100001992", "9780100001596", "9780100001602",
+      "9780100001619", "9780100001640", "9780100001664", "9780100001671", "9780100001718",
+      "9780100001763", "9780100001787", "9780100001800", "9780100001848", "9780100001923",
+      "9780100001947", "9780100002043", "9780100002111", "9780100002128", "9780100002135",
+      "9780100002159", "9780100003613", "9780100002470", "9780100002555", "9780100003491",
+      "9780100002562", "9780100002579", "9780100002586", "9780100002593", "9780100002647",
+      "9780100002654", "9780100002678", "9780100002630", "9780100002791", "9780100002685",
+      "9780100002692", "9780100002708", "9780100002715", "9780100001411", "9780100001428",
+      "9780100001435", "9780100003590", "9780100003354"
+    ],
+    "Solicitud ADM": [
+      "9780100000148", "9780100000155", "9780100000209", "9780100000254", "9780100000315",
+      "9780100000322", "9780100000339", "9780100000421", "9780100003415", "9780100003439",
+      "9780100000506", "9780100000513", "9780100000520", "9780100000551", "9780100000575",
+      "9780100000568", "9780100000582", "9780100001985", "9780100000698", "9780100000599",
+      "9780100000605", "9780100000643", "9780100000650", "9780100001572", "9780100000704",
+      "9780100000766", "9780100000773", "9780100000803", "9780100000834", "9780100000919",
+      "9780100000964", "9780100003071", "9780100000988", "9780100001053", "9780100001084",
+      "9780100001091", "9780100001114", "9780100001138", "9780100001213", "9780100001237",
+      "9780100001268", "9780100001275", "9780100001329", "9780100001343", "9780100001466",
+      "9780100001459", "9780100001473", "9780100001497", "9780100001541", "9780100001510",
+      "9780100001527", "9780100002616", "9780100001565", "9780100001602", "9780100001619",
+      "9780100001633", "9780100001657", "9780100001640", "9780100001664", "9780100001671",
+      "9780100001718", "9780100001305", "9780100001756", "9780100001787", "9780100001794",
+      "9780100001831", "9780100001855", "9780100001909", "9780100001916", "9780100001923",
+      "9780100001947", "9780100002012", "9780100002029", "9780100002043", "9780100002098",
+      "9780100002104", "9780100002142", "9780100002197", "9780100002234", "9780100002265",
+      "9780100003484", "9780100002463", "9780100002289", "9780100002296", "9780100002302",
+      "9780100002319", "9780100002494", "9780100002739", "9780100002746", "9780100002777",
+      "9780100000094", "9780100000483", "9780100000841", "9780100001022", "9780100001046",
+      "9780100001534", "9780100000162", "9780100001862", "9780100002067", "9780100002081"
+    ],
+    "Solicitud LAB": [
+      "9780100000025", "9780100003156", "9780100000094", "9780100000117", "9780100001954",
+      "9780100000124", "9780100000131", "9780100000148", "9780100000155", "9780100000179",
+      "9780100000223", "9780100003286", "9780100000230", "9780100003545", "9780100000285",
+      "9780100000292", "9780100000353", "9780100000360", "9780100000421", "9780100000445",
+      "9780100000506", "9780100000513", "9780100000520", "9780100000568", "9780100000582",
+      "9780100000605", "9780100000612", "9780100000629", "9780100000643", "9780100003668",
+      "9780100000667", "9780100000681", "9780100000698", "9780100000704", "9780100000728",
+      "9780100000735", "9780100000766", "9780100000773", "9780100000780", "9780100000797",
+      "9780100000834", "9780100000551", "9780100000889", "9780100000919", "9780100002784",
+      "9780100000971", "9780100000988", "9780100001046", "9780100001053", "9780100001060",
+      "9780100001077", "9780100001114", "9780100001138", "9780100001213", "9780100001220",
+      "9780100001237", "9780100001244", "9780100001251", "9780100001268", "9780100001275",
+      "9780100001343", "9780100001367", "9780100001374", "9780100001381", "9780100003323",
+      "9780100001398", "9780100001404", "9780100001442", "9780100001503", "9780100001510",
+      "9780100001527", "9780100001558", "9780100001589", "9780100001602", "9780100001619",
+      "9780100001626", "9780100001633", "9780100001664", "9780100001671", "9780100003453",
+      "9780100001688", "9780100001695", "9780100001701", "9780100001718", "9780100001763",
+      "9780100001770", "9780100001787", "9780100001794", "9780100001817", "9780100001824",
+      "9780100001831", "9780100001855", "9780100001879", "9780100003477", "9780100001923",
+      "9780100001947", "9780100001961", "9780100003064", "9780100002005", "9780100002029",
+      "9780100002043", "9780100002074", "9780100003613", "9780100002166", "9780100002197",
+      "9780100002203", "9780100002258", "9780100002265", "9780100002289", "9780100002296",
+      "9780100002302", "9780100002319", "9780100002494", "9780100002500", "9780100002548",
+      "9780100002661", "9780100002692", "9780100002722", "9780100003583", "9780100002753",
+      "9780100002760"
+    ]
+  };
+
+  function normalizarTexto(v) {
+    return String(v || "").trim().toUpperCase().replace(/\s+/g, " ");
+  }
+
+  function fmtFechaHora(val) {
+    if (!val) return "—";
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? String(val) : d.toLocaleString("es-CL");
+  }
+
+  function fmtFechaCorta(fechaObj = new Date()) {
+    const d = fechaObj instanceof Date ? fechaObj : new Date(fechaObj);
+    if (isNaN(d.getTime())) return "";
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    return `${dd}-${mm}-${yyyy}`;
+  }
+
+  function obtenerConfigUsuario(usuario, rol, sucursalesDb) {
+    const u = (usuario || "").trim().toUpperCase();
+    const r = (rol || "").trim().toUpperCase();
+    if (MATRIZ_USUARIOS[u]) return MATRIZ_USUARIOS[u];
+    if (r.includes("DIRECTOR") || u.includes("DIRECTOR") || u.includes("TECNICO") || u === "DT") {
+      return MATRIZ_USUARIOS["DIRECTORTECNICO"];
+    }
+    if (r.includes("ADMIN") || u.includes("ADMIN")) {
+      return MATRIZ_USUARIOS["ADMIN"];
+    }
+    if (r.includes("FINANZAS") || u.includes("FINANZAS")) {
+      return MATRIZ_USUARIOS["FINANZAS"];
+    }
+    const sucs = sucursalesDb
+      ? sucursalesDb.split(",").map(s => s.trim()).filter(Boolean)
+      : [usuario];
+    return {
+      modulos: ["tab-solicitud", "tab-reporte-mensual"],
+      sucursales: sucs
+    };
+  }
+
+  function mostrarNotificacion(mensaje, tipo = "success") {
+    const container = document.getElementById("toastContainer");
+    const toast = document.createElement("div");
+    toast.className = `bioclinic-toast toast-${tipo}`;
+    const icono = tipo === "error" ? "bi-exclamation-triangle-fill text-danger"
+                : tipo === "info" ? "bi-info-circle-fill text-info"
+                : "bi-check-circle-fill text-success";
+    toast.innerHTML = `<i class="bi ${icono} fs-4"></i> <div class="fw-semibold text-dark">${mensaje}</div>`;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = "0";
+      setTimeout(() => toast.remove(), 300);
+    }, 4500);
+  }
+
+  function formatMonto(val) {
+    const num = parseFloat(val);
+    if (isNaN(num)) return "$0";
+    return new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", minimumFractionDigits: 0 }).format(num);
+  }
+
+  function generarHtmlComprobanteOriginal({
+    tipoDocumento = "SALIDA",
+    numero = "0",
+    solicitudNumero = "",
+    solicitudFecha = "",
+    entregadoA = "General",
+    bodega = "",
+    fecha = "",
+    notas = "",
+    filas = [],
+    incluirFirmaEntrega = true
+  }) {
+    const tipoSeguro = String(tipoDocumento).toUpperCase().trim();
+    const esSolicitud = tipoSeguro.includes("SOLICITUD") || tipoSeguro.includes("PEDIDO");
+
+    let cabeceraRegistro = "";
+    if (esSolicitud) {
+      cabeceraRegistro = "Nº Registro: PO-ADM-02-R1 | Versión 02 (Solicitud)";
+    } else {
+      cabeceraRegistro = "N° Registro: PO-ADM-02-R2 | Versión 01 (Salida)";
+      if (solicitudNumero) {
+        const textoFecha = solicitudFecha ? ` de fecha ${solicitudFecha}` : "";
+        cabeceraRegistro += `<br><strong style="color:#1a4a75; font-size:9pt;">Correspondiente a Solicitud de Pedido N° ${solicitudNumero}${textoFecha}</strong>`;
+      }
+    }
+
+    const srcLimpio = String(FIRMA_ENTREGA_SRC || "").trim();
+    const tieneFirma = Boolean(
+      incluirFirmaEntrega &&
+      srcLimpio &&
+      !srcLimpio.includes("PEGA_AQUI_TU_BASE64") &&
+      (srcLimpio.startsWith("data:image/") || srcLimpio.startsWith("https://") || srcLimpio.startsWith("http://"))
+    );
+
+    const destinoTexto = bodega ? `${entregadoA} (Bodega: ${bodega})` : entregadoA;
+    const filasHtml = filas.map(f => `
+      <tr>
+        <td>${f.categoria || "General"}</td>
+        <td>${f.codigo || ""}</td>
+        <td>${f.descripcion || ""}</td>
+        <td style="text-align:center;">${f.um || "UN"}</td>
+        <td style="text-align:center;">${f.cantidad ?? 0}</td>
+        <td style="text-align:center;">${f.fechaVencimiento || "S/V"}</td>
+        <td>${f.observacion || ""}</td>
+      </tr>
+    `).join("");
+
+    const filasVacias = Array.from({ length: Math.max(0, 5 - filas.length) })
+      .map(() => `<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`)
+      .join("");
+
+    return `
+      <style>
+        body { font-family: Arial, sans-serif; margin: 20px; color: #333; }
+        .no-print { margin-bottom: 14px; }
+        .header-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        .header-table td { border: none; padding: 5px; vertical-align: middle; }
+        .registro-doc { font-size: 8pt; color: #666; font-weight: bold; margin-top: 5px; }
+        .titulo-caja { border: 2px solid #1a4a75; border-radius: 8px; text-align: center; padding: 10px; width: 170px; margin-left: auto; }
+        .titulo-caja h2 { margin: 0; color: #1a4a75; font-size: 13pt; }
+        .titulo-caja .numero { color: red; font-size: 15pt; font-weight: bold; margin-top: 5px; }
+        .info-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; background-color: #f2f2f2; }
+        .info-table td { border: 1px solid #000; padding: 8px; font-weight: bold; font-size: 9.5pt; }
+        .box-notas-solicitud { background-color: #fffbeb; border: 1px solid #fef08a; border-left: 4px solid #e29626; padding: 8px 12px; margin-bottom: 15px; border-radius: 4px; font-size: 9pt; color: #713f12; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { background-color: #8faadc; color: #000; border: 1px solid #000; padding: 7px; text-transform: uppercase; font-size: 9pt; }
+        .data-table td { border: 1px solid #000; padding: 6px; font-size: 9pt; text-align: left; }
+        .section-firmas { margin-top: 25px; width: 100%; border-collapse: collapse; }
+        .section-firmas td { border: none; text-align: center; font-size: 10pt; padding: 5px; vertical-align: bottom; }
+        .firma-slot { height: 110px; display: flex; align-items: flex-end; justify-content: center; }
+        .firma-slot img { max-height: 105px; width: auto; margin-bottom: -6px; }
+        .linea-firma { border-top: 1.5px solid #000; width: 80%; margin: 0 auto 5px auto; }
+        @media print { .no-print { display: none; } body { margin: 10px; } }
+      </style>
+
+      <div class="no-print">
+        <button onclick="window.print()">Imprimir / Guardar PDF</button>
+      </div>
+
+      <table class="header-table">
+        <tr>
+          <td style="width: 60%;">
+            <strong style="font-size: 14pt; color: #1a4a75;">LABORATORIO BIOCLINIC</strong><br>
+            <span style="font-size: 10pt; color: #555;">${DIRECCION_MATRIZ}<br>Tel: 572-277483</span><br>
+            <div class="registro-doc">${cabeceraRegistro}</div>
+          </td>
+          <td style="width: 40%; text-align: right;">
+            <div class="titulo-caja">
+              <h2>${tipoSeguro}</h2>
+              <div class="numero">N° ${numero}</div>
+            </div>
+          </td>
+        </tr>
+      </table>
+
+      <table class="info-table">
+        <tr>
+          <td style="width: 22%; background-color: #8faadc;">SUCURSAL / DESTINO:</td>
+          <td style="width: 43%; background-color: #fff; font-weight: normal;">${destinoTexto}</td>
+          <td style="width: 10%; background-color: #8faadc;">FECHA:</td>
+          <td style="width: 25%; background-color: #fff; text-align: center; font-weight: normal;">${fecha}</td>
+        </tr>
+      </table>
+
+      ${notas ? `
+        <div class="box-notas-solicitud">
+          <strong>Observación / Comentario General:</strong> ${notas}
+        </div>
+      ` : ""}
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 12%;">CATEGORÍA</th>
+            <th style="width: 10%;">CÓDIGO</th>
+            <th style="width: 33%;">DESCRIPCIÓN</th>
+            <th style="width: 8%;">U.M.</th>
+            <th style="width: 9%;">CANTIDAD</th>
+            <th style="width: 13%;">FECHA VENC.</th>
+            <th style="width: 15%;">OBSERVACIONES</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filasHtml}
+          ${filasVacias}
+        </tbody>
+      </table>
+
+      <table class="section-firmas">
+        <tr>
+          <td style="width: 45%;">
+            <div class="firma-slot">${tieneFirma ? `<img src="${srcLimpio}" alt="Firma Quien Entrega">` : ""}</div>
+            <div class="linea-firma"></div>
+            <strong>QUIEN ENTREGA</strong><br>
+            <span style="font-size: 9pt; color: #555;">Área Administración - Bioclinic Ltda.</span>
+          </td>
+          <td style="width: 10%;"></td>
+          <td style="width: 45%;">
+            <div class="firma-slot"></div>
+            <div class="linea-firma"></div>
+            <strong>QUIEN RECIBE / SOLICITA</strong><br>
+            <span>${entregadoA}</span>
+          </td>
+        </tr>
+      </table>
+    `;
+  }
+
+  function generarHtmlDeclaracionAdecuacion({
+    solicitudNumero = "S/N",
+    sucursalDestino = "",
+    salidaNumero = "0",
+    fechaEmision = "",
+    solicitanteNombre = "Coordinador / Solicitante de Pedido",
+    itemsAdecuados = []
+  }) {
+    const filasHtml = itemsAdecuados.map(it => {
+      const dif = Number(it.diferencia) || 0;
+      const difTexto = dif > 0 ? `+${dif}` : `${dif}`;
+      return `
+        <tr>
+          <td style="text-align:center;">${it.codigo || ""}</td>
+          <td>${it.descripcion || ""}</td>
+          <td style="text-align:center;">${it.um || "UN"}</td>
+          <td style="text-align:center;">${it.cantSolicitada ?? 0}</td>
+          <td style="text-align:center;">${it.cantDespachada ?? 0}</td>
+          <td style="text-align:center; font-weight:bold;">${difTexto}</td>
+        </tr>
+      `;
+    }).join("");
+
+    return `
+      <style>
+        body { font-family: Arial, sans-serif; margin: 24px 32px; color: #111827; line-height: 1.4; }
+        .no-print { margin-bottom: 16px; }
+        .encabezado { text-align: center; margin-bottom: 18px; }
+        .encabezado .empresa { font-size: 13pt; font-weight: 800; color: #1a4a75; letter-spacing: 0.5px; }
+        .encabezado .titulo { font-size: 12.5pt; font-weight: 800; color: #111827; margin-top: 4px; text-transform: uppercase; }
+        .meta-box { border: 1px solid #9ca3af; background-color: #f9fafb; padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; font-size: 10pt; }
+        .meta-grid { width: 100%; border-collapse: collapse; }
+        .meta-grid td { padding: 3px 6px; vertical-align: top; }
+        .declaracion-box { margin-bottom: 18px; font-size: 10pt; }
+        .declaracion-titulo { font-weight: 800; font-size: 10pt; margin-bottom: 6px; text-transform: uppercase; }
+        .subtitulo-tabla { font-weight: 700; font-size: 10pt; margin-bottom: 8px; }
+        .tabla-adecuacion { width: 100%; border-collapse: collapse; margin-bottom: 36px; }
+        .tabla-adecuacion th { background-color: #e5e7eb; color: #111827; border: 1px solid #374151; padding: 7px 6px; font-size: 8.5pt; text-transform: uppercase; text-align: center; }
+        .tabla-adecuacion td { border: 1px solid #374151; padding: 6px 8px; font-size: 9pt; }
+        .firmas-grid { width: 100%; border-collapse: collapse; margin-top: 30px; }
+        .firmas-grid td { width: 45%; text-align: center; vertical-align: bottom; padding: 6px; }
+        .linea-firma { border-top: 1px solid #111827; width: 85%; margin: 48px auto 6px auto; }
+        .firma-cargo { font-size: 9.5pt; font-weight: 700; }
+        .firma-sub { font-size: 8.5pt; color: #4b5563; }
+        @media print { .no-print { display: none; } body { margin: 14px 20px; } }
+      </style>
+
+      <div class="no-print">
+        <button onclick="window.print()">Imprimir / Guardar PDF</button>
+      </div>
+
+      <div class="encabezado">
+        <div class="empresa">LABORATORIO BIOCLINIC</div>
+        <div class="titulo">DECLARACIÓN DE ADECUACIÓN Y MODIFICACIÓN DE SOLICITUD DE PEDIDO</div>
+      </div>
+
+      <div class="meta-box">
+        <table class="meta-grid">
+          <tr>
+            <td style="width: 50%;"><strong>Correspondiente a Solicitud N°:</strong> ${solicitudNumero}</td>
+            <td style="width: 50%;"><strong>Sucursal Destino:</strong> ${sucursalDestino}</td>
+          </tr>
+          <tr>
+            <td><strong>Generado en Salida N°:</strong> ${salidaNumero}</td>
+            <td><strong>Fecha de Emisión:</strong> ${fechaEmision}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="declaracion-box">
+        <div class="declaracion-titulo">DECLARACIÓN OFICIAL:</div>
+        <p style="margin: 0;">
+          En base a las estadísticas revisadas y la disponibilidad de inventario en bodega, se modifica la Solicitud de Pedido N° ${solicitudNumero} y se adecua formalmente a las cantidades despachadas en la Salida N° ${salidaNumero}.
+        </p>
+      </div>
+
+      <div class="subtitulo-tabla">Detalle de Insumos Adecuados:</div>
+      <table class="tabla-adecuacion">
+        <thead>
+          <tr>
+            <th style="width: 15%;">CÓDIGO</th>
+            <th style="width: 35%;">DESCRIPCIÓN MATERIAL</th>
+            <th style="width: 9%;">U.M.</th>
+            <th style="width: 13%;">CANT. SOLICITADA</th>
+            <th style="width: 13%;">CANT. DESPACHADA</th>
+            <th style="width: 15%;">DIFERENCIA / RECORTE</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filasHtml}
+        </tbody>
+      </table>
+
+      <table class="firmas-grid">
+        <tr>
+          <td>
+            <div class="linea-firma"></div>
+            <div class="firma-cargo">${solicitanteNombre}</div>
+            <div class="firma-sub">Coordinador / Solicitante de Pedido</div>
+          </td>
+          <td style="width: 10%;"></td>
+          <td>
+            <div class="linea-firma"></div>
+            <div class="firma-cargo">Director Técnico (DT)</div>
+            <div class="firma-sub">Firma de Autorización y Adecuación</div>
+          </td>
+        </tr>
+      </table>
+    `;
+  }
+
+  function imprimirHtmlEnVentana(titulo, htmlCuerpo) {
+    const win = window.open("", "_blank");
+    if (!win) {
+      mostrarNotificacion("Permite las ventanas emergentes para imprimir o guardar el comprobante.", "info");
+      return;
+    }
+    win.document.write(`<!DOCTYPE html><html><head><title>${titulo}</title></head><body>${htmlCuerpo}</body></html>`);
+    win.document.close();
+  }
+
+  async function cargarCatalogosIniciales() {
+    const { data: insumos, error: errIns } = await db
+      .from(TABLA_INVENTARIO)
+      .select("*")
+      .order("nombre");
+
+    if (errIns) {
+      mostrarNotificacion("Error al cargar inventario: " + errIns.message, "error");
+    }
+
+    INSUMOS_MONITOR_CACHE = (insumos || []).map(r => ({
+      id: String(r.id),
+      nombre: r.nombre,
+      categoria: r.categoria || "General",
+      um: r.um || "UN",
+      stock: Number(r.stock) || 0,
+      totalValor: Number(r.total_valor) || 0,
+      estado: r.estado || "SIN STOCK",
+      precioUnitario: Number(r.precio_unitario) || 0,
+      proyeccionAnual: Number(r.proyeccion_anual) || 0,
+      proyeccionTrimestral: Number(r.proyeccion_trimestral) || 0,
+      stockBulnes: Number(r.stock_bulnes) || 0,
+      stockPeninsula: Number(r.stock_peninsula) || 0
+    }));
+
+    const datalist = document.getElementById("listaInsumosDinamica");
+    if (datalist) {
+      datalist.innerHTML = "";
+      INSUMOS_MONITOR_CACHE.forEach(ins => {
+        const opt = document.createElement("option");
+        opt.value = `${ins.id} - ${ins.nombre}`;
+        opt.dataset.id = ins.id;
+        opt.dataset.nombre = ins.nombre;
+        opt.dataset.stock = ins.stock;
+        opt.dataset.um = ins.um;
+        opt.dataset.estado = ins.estado;
+        opt.dataset.categoria = ins.categoria;
+        datalist.appendChild(opt);
+      });
+    }
+
+    const { data: provs } = await db.from("proveedores").select("rut, nombre").order("nombre");
+    const selProv = document.getElementById("proveedor");
+    if (selProv && provs) {
+      selProv.innerHTML = '<option value="">Seleccione Proveedor...</option>';
+      provs.forEach(p => {
+        const texto = p.rut && p.nombre ? `${p.rut} - ${p.nombre}` : (p.rut || p.nombre);
+        selProv.innerHTML += `<option value="${texto}">${texto}</option>`;
+      });
+    }
+  }
+
+  async function ejecutarLogin() {
+    const user = document.getElementById("loginUsuario").value.trim();
+    const pass = document.getElementById("loginClave").value.trim();
+    const errBox = document.getElementById("errorLogin");
+    errBox.classList.add("d-none");
+
+    const { data, error } = await db
+      .from("personal")
+      .select("*")
+      .eq("usuario", user)
+      .eq("clave", pass)
+      .maybeSingle();
+
+    if (error || !data) {
+      errBox.innerText = error ? error.message : "Credenciales de acceso incorrectas.";
+      errBox.classList.remove("d-none");
+      return;
+    }
+
+    USUARIO_LOGUEADO = data.usuario;
+    ROL_LOGUEADO = data.rol || "usuario";
+    CONFIG_USUARIO_ACTUAL = obtenerConfigUsuario(USUARIO_LOGUEADO, ROL_LOGUEADO, data.sucursales);
+
+    document.getElementById("txtNombreUsuario").innerText = USUARIO_LOGUEADO;
+    document.getElementById("seccionLogin").classList.add("d-none");
+    document.getElementById("seccionApp").classList.remove("d-none");
+
+    await cargarCatalogosIniciales();
+
+    const listaSucursales = CONFIG_USUARIO_ACTUAL.sucursales || (data.sucursales
+      ? data.sucursales.split(",").map(s => s.trim()).filter(Boolean)
+      : SUCURSALES_CONOCIDAS);
+
+    const todosLosTabs = [
+      "tab-manual", "tab-aprobaciones", "tab-masivo", "tab-monitor",
+      "tab-mermas", "tab-solicitud", "tab-subbodegas", "tab-reporte-mensual", "tab-trazabilidad"
+    ];
+    todosLosTabs.forEach(tabId => {
+      const el = document.getElementById(tabId);
+      if (!el) return;
+      const permitido = CONFIG_USUARIO_ACTUAL.modulos.includes(tabId);
+      el.classList.toggle("d-none", !permitido);
+      el.style.display = permitido ? "block" : "none";
+    });
+
+    const selPedido = document.getElementById("pedidoSucursalOrigen");
+    const selMov = document.getElementById("sucursal");
+    const selRep = document.getElementById("reporteSucursalSelect");
+
+    [selPedido, selRep].forEach(sel => {
+      if (!sel) return;
+      sel.innerHTML = "";
+      listaSucursales.forEach(s => { sel.innerHTML += `<option value="${s}">${s}</option>`; });
+    });
+    if (selMov) {
+      selMov.innerHTML = '<option value="">Seleccione Destino...</option>';
+      const destinosMov = (CONFIG_USUARIO_ACTUAL.esAdmin || CONFIG_USUARIO_ACTUAL.esCoordinador || USUARIO_LOGUEADO.toUpperCase() === "FINANZAS")
+        ? SUCURSALES_CONOCIDAS
+        : listaSucursales;
+      destinosMov.forEach(s => { selMov.innerHTML += `<option value="${s}">${s}</option>`; });
+    }
+
+    const subDT = document.getElementById("subseccionPreAprobacionDT");
+    const subBod = document.getElementById("subseccionAdminPedidos");
+    const tituloPre = document.getElementById("tituloBandejaPreAprobacion");
+    const subtituloCoord = document.getElementById("subtituloSucursalesCoordinador");
+    const btnLiberar = document.getElementById("btnLiberarDT");
+
+    if (subDT) subDT.classList.toggle("d-none", !(CONFIG_USUARIO_ACTUAL.esDT || CONFIG_USUARIO_ACTUAL.esCoordinador));
+    if (subBod) subBod.classList.toggle("d-none", !CONFIG_USUARIO_ACTUAL.esAdmin);
+
+    if (CONFIG_USUARIO_ACTUAL.esCoordinador && !CONFIG_USUARIO_ACTUAL.esDT) {
+      if (tituloPre) tituloPre.innerHTML = `<i class="bi bi-shield-check text-warning me-2"></i>Aprobación de Pedidos por Sucursal (Coordinador)`;
+      if (subtituloCoord) {
+        subtituloCoord.textContent = `Sucursales a cargo: ${listaSucursales.join(", ")}`;
+        subtituloCoord.classList.remove("d-none");
+      }
+      if (btnLiberar) btnLiberar.innerHTML = `<i class="bi bi-check-all me-2"></i> Aprobar y Enviar a V° B° del DT`;
+    } else if (CONFIG_USUARIO_ACTUAL.esDT) {
+      if (tituloPre) tituloPre.innerHTML = `<i class="bi bi-shield-check text-warning me-2"></i>V° B° Final de Pedidos (Director Técnico)`;
+      if (subtituloCoord) subtituloCoord.classList.add("d-none");
+      if (btnLiberar) btnLiberar.innerHTML = `<i class="bi bi-check-all me-2"></i> Dar V° B° Final y Enviar a Bodega`;
+    }
+
+    filtrarMonitorSaldos();
+    await actualizarCatalogoPorSucursalUTM();
+
+    const primerTab = CONFIG_USUARIO_ACTUAL.modulos[0] || "tab-solicitud";
+    const primerPanel = primerTab.replace("tab-", "panel-");
+    cambiarPestaña(primerPanel, document.getElementById(primerTab));
+
+    mostrarNotificacion(`Sesión iniciada. Operador: ${USUARIO_LOGUEADO}`, "info");
+  }
+
+  function cambiarPestaña(id, btn) {
+    document.querySelectorAll(".tab-panel-content").forEach(p => {
+      p.classList.remove("active");
+      p.style.display = "none";
+    });
+    document.querySelectorAll(".nav-tabs-custom .nav-link").forEach(b => b.classList.remove("active"));
+
+    const panel = document.getElementById(id);
+    if (panel) {
+      panel.classList.add("active");
+      panel.style.display = "block";
+    }
+    if (btn) btn.classList.add("active");
+
+    if (id === "panel-manual") alternarCamposDinamicos();
+    if (id === "panel-aprobaciones") {
+      if (CONFIG_USUARIO_ACTUAL && CONFIG_USUARIO_ACTUAL.esAdmin) {
+        cargarPedidosPendientesAdmin();
+      } else {
+        cargarPedidosPreAprobacionDT();
+      }
+    }
+    if (id === "panel-monitor") recargarTablaMonitor();
+    if (id === "panel-mermas") recargarTablaMermas();
+    if (id === "panel-subbodegas") recargarTablaSubbodegas();
+    if (id === "panel-solicitud") actualizarCatalogoPorSucursalUTM();
+    if (id === "panel-trazabilidad") cargarModuloTrazabilidad();
+  }
+
+  function alternarCamposDinamicos() {
+    const tipo = document.getElementById("tipoMovimiento").value;
+    document.getElementById("bloqueProveedor").classList.toggle("d-none", tipo !== "INGRESO");
+    document.getElementById("bloqueFactura").classList.toggle("d-none", tipo !== "INGRESO");
+    document.getElementById("bloqueSucursal").classList.toggle("d-none", !["SALIDA", "MERMA"].includes(tipo));
+    document.getElementById("bloqueBodegaOrigen").classList.toggle("d-none", !["INGRESO", "SALIDA", "AJUSTE"].includes(tipo));
+    validarStockDisponible();
+  }
+
+  function obtenerOptionInsumoSeleccionado() {
+    const val = document.getElementById("txtInputInsumo").value.trim();
+    if (!val) return null;
+    const opts = document.getElementById("listaInsumosDinamica").options;
+    for (let i = 0; i < opts.length; i++) {
+      if (opts[i].value === val || opts[i].dataset.id === val) return opts[i];
+    }
+    return null;
+  }
+
+  function mostrarMetadataInsumo() {
+    const box = document.getElementById("boxMetadata");
+    const opt = obtenerOptionInsumoSeleccionado();
+    if (!opt) {
+      box.classList.add("d-none");
+      return;
+    }
+    box.classList.remove("d-none");
+    box.innerHTML = `<strong>Nombre:</strong> ${opt.dataset.nombre} | <strong>Stock:</strong> ${opt.dataset.stock} | <strong>U.M.:</strong> ${opt.dataset.um} | <strong>Estado:</strong> ${opt.dataset.estado}`;
+    validarStockDisponible();
+  }
+
+  function validarStockDisponible() {
+    const tipo = document.getElementById("tipoMovimiento").value;
+    const opt = obtenerOptionInsumoSeleccionado();
+    const cant = parseFloat(document.getElementById("cantidad").value) || 0;
+    const alerta = document.getElementById("alertaStockInsuficiente");
+    if ((tipo === "SALIDA" || tipo === "MERMA") && opt && cant > (parseFloat(opt.dataset.stock) || 0)) {
+      alerta.classList.remove("d-none");
+    } else {
+      alerta.classList.add("d-none");
+    }
+  }
+
+  function agregarInsumoAlLoteManual() {
+    const opt = obtenerOptionInsumoSeleccionado();
+    const cantInput = document.getElementById("cantidad");
+    const vencInput = document.getElementById("vencimientoIndividual");
+    const cantidad = parseFloat(cantInput.value) || 0;
+    if (!opt || cantidad <= 0) {
+      mostrarNotificacion("Seleccione un insumo válido y una cantidad mayor a 0.", "error");
+      return;
+    }
+    if (!document.getElementById("alertaStockInsuficiente").classList.contains("d-none")) {
+      mostrarNotificacion("La cantidad supera el stock disponible.", "error");
+      return;
+    }
+    LOTE_MANUAL_ITEMS.push({
+      idInsumo: opt.dataset.id,
+      name: opt.dataset.nombre,
+      categoria: opt.dataset.categoria || "General",
+      um: opt.dataset.um || "UN",
+      cantidad,
+      fechaVenc: vencInput.value || "S/V"
+    });
+    document.getElementById("txtInputInsumo").value = "";
+    cantInput.value = "1";
+    vencInput.value = "";
+    document.getElementById("boxMetadata").classList.add("d-none");
+    renderizarTablaLoteManual();
+  }
+
+  function eliminarItemLoteManual(idx) {
+    LOTE_MANUAL_ITEMS.splice(idx, 1);
+    renderizarTablaLoteManual();
+  }
+
+  function renderizarTablaLoteManual() {
+    const tbody = document.getElementById("tbodyLoteManual");
+    const btn = document.getElementById("btnGuardarLoteManual");
+    if (!LOTE_MANUAL_ITEMS.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No has agregado ningún elemento a este lote.</td></tr>';
+      btn.disabled = true;
+      return;
+    }
+    tbody.innerHTML = LOTE_MANUAL_ITEMS.map((item, idx) => `
+      <tr>
+        <td><span class="badge bg-dark">${item.idInsumo}</span></td>
+        <td><strong>${item.name}</strong></td>
+        <td class="text-center text-primary fw-bold">${item.cantidad}</td>
+        <td class="text-center"><span class="badge bg-warning text-dark">${item.fechaVenc}</span></td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-danger" onclick="eliminarItemLoteManual(${idx})">❌</button></td>
+      </tr>
+    `).join("");
+    btn.disabled = false;
+  }
+
+  async function procesarLoteManualCompleto() {
+    if (!LOTE_MANUAL_ITEMS.length) return;
+    const btn = document.getElementById("btnGuardarLoteManual");
+    btn.disabled = true;
+    btn.innerHTML = "⌛ Guardando lote...";
+
+    const tipo = document.getElementById("tipoMovimiento").value;
+    const bodega = document.getElementById("bodegaOrigen").value || "BULNES";
+    const destino = tipo === "INGRESO" ? document.getElementById("proveedor").value : document.getElementById("sucursal").value;
+    const notas = document.getElementById("notas").value.trim();
+
+    const { data: ultimos } = await db
+      .from("historial")
+      .select("correlativo")
+      .eq("tipo", tipo)
+      .order("correlativo", { ascending: false })
+      .limit(1);
+
+    const correlativo = (ultimos && ultimos.length ? Number(ultimos[0].correlativo) || 0 : 0) + 1;
+
+    for (const item of LOTE_MANUAL_ITEMS) {
+      const idFiltro = /^\d+$/.test(String(item.idInsumo)) ? Number(item.idInsumo) : item.idInsumo;
+      const { data: actual } = await db
+        .from(TABLA_INVENTARIO)
+        .select("stock, stock_bulnes, stock_peninsula")
+        .eq("id", idFiltro)
+        .maybeSingle();
+
+      let bulnes = actual ? Number(actual.stock_bulnes) || 0 : 0;
+      let peninsula = actual ? Number(actual.stock_peninsula) || 0 : 0;
+
+      if (tipo === "SALIDA" || tipo === "MERMA") {
+        if (bodega === "PENINSULA") peninsula = Math.max(0, peninsula - item.cantidad);
+        else bulnes = Math.max(0, bulnes - item.cantidad);
+      } else if (tipo === "INGRESO") {
+        if (bodega === "PENINSULA") peninsula += item.cantidad;
+        else bulnes += item.cantidad;
+      } else if (tipo === "AJUSTE") {
+        if (bodega === "PENINSULA") peninsula = item.cantidad;
+        else bulnes = item.cantidad;
+      }
+
+      const nuevoStock = bulnes + peninsula;
+      await db.from(TABLA_INVENTARIO).update({
+        stock: nuevoStock,
+        stock_bulnes: bulnes,
+        stock_peninsula: peninsula
+      }).eq("id", idFiltro);
+
+      await db.from("historial").insert({
+        operador: USUARIO_LOGUEADO,
+        tipo,
+        destino_origen: destino,
+        referencia_nota: notas,
+        id_insumo: String(item.idInsumo),
+        descripcion: item.name,
+        cantidad: item.cantidad,
+        fecha_vencimiento: item.fechaVenc,
+        correlativo,
+        notas,
+        bodega_origen: bodega
+      });
+    }
+
+    if (tipo === "SALIDA") {
+      const hoyStr = new Date().toLocaleDateString("es-CL");
+      const htmlComprobante = generarHtmlComprobanteOriginal({
+        tipoDocumento: "SALIDA",
+        numero: correlativo,
+        entregadoA: destino,
+        bodega,
+        fecha: hoyStr,
+        notas,
+        incluirFirmaEntrega: true,
+        filas: LOTE_MANUAL_ITEMS.map(it => ({
+          categoria: it.categoria || "General",
+          codigo: it.idInsumo,
+          descripcion: it.name,
+          um: it.um || "UN",
+          cantidad: it.cantidad,
+          fechaVencimiento: it.fechaVenc || "S/V",
+          observacion: notas
+        }))
+      });
+      imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlComprobante);
+    }
+
+    LOTE_MANUAL_ITEMS = [];
+    renderizarTablaLoteManual();
+    document.getElementById("notas").value = "";
+    btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> Guardar Lote de Movimientos en Historial';
+    mostrarNotificacion(`Lote de ${tipo} N° ${correlativo} guardado con éxito.`);
+    await recargarTablaMonitor();
+  }
+
+  async function recargarTablaMonitor() {
+    await cargarCatalogosIniciales();
+    filtrarMonitorSaldos();
+  }
+
+  function filtrarMonitorSaldos() {
+    const q = document.getElementById("txtBuscarMonitor").value.toLowerCase().trim();
+    const lista = q
+      ? INSUMOS_MONITOR_CACHE.filter(i =>
+          (i.id && i.id.toLowerCase().includes(q)) ||
+          (i.nombre && i.nombre.toLowerCase().includes(q)) ||
+          (i.categoria && i.categoria.toLowerCase().includes(q)))
+      : INSUMOS_MONITOR_CACHE;
+
+    const tbody = document.getElementById("tbodyMonitor");
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-3">No se encontraron registros.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = lista.map(item => {
+      const badgeStock = item.stock <= 0 ? "bg-danger" : (item.estado && item.estado.includes("CRÍTICO") ? "bg-warning text-dark" : "bg-success");
+      const alerta = item.stock < item.proyeccionTrimestral
+        ? "<span class='badge bg-danger'>Insuficiente</span>"
+        : "<span class='badge bg-success'>Cubierto</span>";
+      return `<tr>
+        <td><span class="badge bg-secondary">${item.id}</span></td>
+        <td><strong>${item.nombre}</strong></td>
+        <td>${item.categoria}</td>
+        <td>${item.um}</td>
+        <td class="text-center"><span class="badge badge-stock-size ${badgeStock}">${item.stock}</span></td>
+        <td class="text-end fw-bold text-success">${formatMonto(item.totalValor)}</td>
+        <td class="text-center"><small class="fw-semibold">${item.estado}</small></td>
+        <td class="text-center">${item.proyeccionTrimestral}</td>
+        <td class="text-center">${item.proyeccionAnual}</td>
+        <td class="text-center">${alerta}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  async function recargarTablaSubbodegas() {
+    await cargarCatalogosIniciales();
+    filtrarSubbodegas();
+  }
+
+  function filtrarSubbodegas() {
+    const q = document.getElementById("txtBuscarSubbodegas").value.toLowerCase().trim();
+    const lista = q
+      ? INSUMOS_MONITOR_CACHE.filter(i => i.id.toLowerCase().includes(q) || i.nombre.toLowerCase().includes(q))
+      : INSUMOS_MONITOR_CACHE;
+
+    const tbody = document.getElementById("tbodySubbodegas");
+    tbody.innerHTML = lista.map(item => `
+      <tr>
+        <td><span class="badge bg-dark">${item.id}</span></td>
+        <td><strong>${item.nombre}</strong></td>
+        <td class="text-center"><span class="badge ${item.stock <= 0 ? "bg-danger" : "bg-success"} fs-6">${item.stock}</span></td>
+        <td class="text-center"><span class="badge ${item.stockBulnes <= 0 ? "bg-secondary" : "bg-primary"} fs-6">${item.stockBulnes}</span></td>
+        <td class="text-center"><span class="badge ${item.stockPeninsula <= 0 ? "bg-secondary" : "bg-warning text-dark"} fs-6">${item.stockPeninsula}</span></td>
+      </tr>
+    `).join("");
+  }
+
+  async function recargarTablaMermas() {
+    await cargarCatalogosIniciales();
+    const precios = {};
+    INSUMOS_MONITOR_CACHE.forEach(i => { precios[i.id] = i.precioUnitario || 0; });
+
+    const { data: movs } = await db.from("historial").select("*").eq("tipo", "MERMA");
+    const agrupado = {};
+    (movs || []).forEach(m => {
+      const cod = String(m.id_insumo);
+      if (!agrupado[cod]) {
+        agrupado[cod] = { id: cod, nombre: m.descripcion, um: "UN", cantidad: 0, valorTotal: 0 };
+      }
+      agrupado[cod].cantidad += Number(m.cantidad) || 0;
+    });
+
+    const lista = Object.values(agrupado).map(x => {
+      x.valorTotal = x.cantidad * (precios[x.id] || 0);
+      return x;
+    });
+
+    const tbody = document.getElementById("tbodyMermas");
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No se han registrado mermas.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = lista.map(m => `
+      <tr>
+        <td><span class="badge bg-danger">${m.id}</span></td>
+        <td><strong>${m.nombre}</strong></td>
+        <td class="text-center">${m.um}</td>
+        <td class="text-center fw-bold">${m.cantidad}</td>
+        <td class="text-end fw-bold text-danger">${formatMonto(m.valorTotal)}</td>
+      </tr>
+    `).join("");
+  }
+
+  async function abrirModalGraficoMermas() {
+    const modal = new bootstrap.Modal(document.getElementById("modalGraficoMermas"));
+    modal.show();
+    const { data: movs } = await db.from("historial").select("*").eq("tipo", "MERMA");
+    const precios = {};
+    INSUMOS_MONITOR_CACHE.forEach(i => { precios[i.id] = i.precioUnitario || 0; });
+
+    const porMes = {};
+    (movs || []).forEach(m => {
+      const f = new Date(m.created_at);
+      if (isNaN(f.getTime())) return;
+      const clave = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}`;
+      porMes[clave] = (porMes[clave] || 0) + (Number(m.cantidad) || 0) * (precios[String(m.id_insumo)] || 0);
+    });
+
+    const dt = new google.visualization.DataTable();
+    dt.addColumn("string", "Mes");
+    dt.addColumn("number", "Pérdida ($)");
+    Object.keys(porMes).sort().forEach(k => dt.addRow([k, Math.round(porMes[k])]));
+    new google.visualization.ColumnChart(document.getElementById("mermasChartContainer")).draw(dt, { height: 380 });
+  }
+
+  async function actualizarCatalogoPorSucursalUTM() {
+    const suc = (document.getElementById("pedidoSucursalOrigen").value || "").trim();
+    const sucUpper = normalizarTexto(suc);
+    SESION_ES_UTM = sucUpper.startsWith("UTM");
+    const periodoInput = document.getElementById("pedidoPeriodoSugerido")?.value || "2026-11";
+    const tbody = document.getElementById("tbodyCarroPedido");
+    const tabla = tbody ? tbody.closest("table") : null;
+    const thead = tabla ? tabla.querySelector("thead") : null;
+    if (!tbody) return;
+
+    const nombrePlanilla = PLANILLAS_POR_SUCURSAL[sucUpper] || (SESION_ES_UTM ? suc : null);
+    const codigosAutorizados = nombrePlanilla && PLANILLAS_CODIGOS[nombrePlanilla]
+      ? new Set(PLANILLAS_CODIGOS[nombrePlanilla].map(c => String(c).trim()))
+      : null;
+
+    let mapaSugeridos = {};
+    if (SESION_ES_UTM && suc) {
+      const { data: sugs } = await db
+        .from("sugeridos_mensuales")
+        .select("codigo, cantidad_sugerida, stock_suficiente, origen_lista")
+        .eq("periodo", periodoInput)
+        .ilike("origen_lista", `%${suc}%`);
+
+      (sugs || []).forEach(s => {
+        const clave = normalizarTexto(s.codigo);
+        mapaSugeridos[clave] = s.stock_suficiente
+          ? "Stock Suficiente"
+          : (Number(s.cantidad_sugerida) || 0);
+      });
+    }
+
+    if (thead) {
+      thead.innerHTML = SESION_ES_UTM
+        ? `<tr>
+            <th style="width: 12%;">Código</th>
+            <th>Descripción del Material</th>
+            <th style="width: 8%; text-align:center;">U.M.</th>
+            <th style="width: 10%; text-align:center;">Stock</th>
+            <th style="width: 12%; text-align:center;">Sugerido</th>
+            <th style="width: 14%; text-align:center;">Cantidad a Solicitar</th>
+            <th style="width: 15%;">Observaciones</th>
+          </tr>`
+        : `<tr>
+            <th style="width: 12%;">Código</th>
+            <th>Descripción del Material</th>
+            <th style="width: 8%; text-align:center;">U.M.</th>
+            <th style="width: 12%; text-align:center;">Stock</th>
+            <th style="width: 15%; text-align:center;">Cantidad a Solicitar</th>
+            <th style="width: 15%;">Observaciones</th>
+          </tr>`;
+    }
+
+    const listaFiltrada = codigosAutorizados
+      ? INSUMOS_MONITOR_CACHE.filter(ins => codigosAutorizados.has(String(ins.id).trim()))
+      : INSUMOS_MONITOR_CACHE;
+
+    if (!listaFiltrada.length) {
+      tbody.innerHTML = `<tr><td colspan="${SESION_ES_UTM ? 7 : 6}" class="text-center text-muted py-3">No hay insumos autorizados para la sucursal seleccionada.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = listaFiltrada.map(ins => {
+      const sugVal = mapaSugeridos[normalizarTexto(ins.nombre)] ?? mapaSugeridos[normalizarTexto(ins.id)] ?? 0;
+      const celdaSugerido = SESION_ES_UTM
+        ? `<td class="text-center fw-bold text-primary">${sugVal}</td>`
+        : "";
+      return `<tr>
+        <td><span class="badge bg-secondary">${ins.id}</span></td>
+        <td><strong>${ins.nombre}</strong></td>
+        <td class="text-center">${ins.um}</td>
+        <td class="text-center fw-bold">${ins.stock}</td>
+        ${celdaSugerido}
+        <td>
+          <input type="number" min="0" value="0" class="form-control form-control-sm cantidad-solicitar text-center mx-auto"
+                 style="max-width:110px;" data-id="${ins.id}" data-nombre="${ins.nombre}" data-um="${ins.um}">
+        </td>
+        <td><input type="text" class="form-control form-control-sm observacion-solicitar" id="obs_${ins.id}" placeholder="Observaciones..."></td>
+      </tr>`;
+    }).join("");
+  }
+
+  async function enviarPedidoFijoAlServidor() {
+    const suc = document.getElementById("pedidoSucursalOrigen").value;
+    const notas = document.getElementById("pedidoNotas").value.trim();
+
+    const items = [];
+    document.querySelectorAll(".cantidad-solicitar").forEach(inp => {
+      const cant = parseFloat(inp.value) || 0;
+      if (cant > 0) {
+        const id = inp.dataset.id;
+        items.push({
+          id_insumo: id,
+          descripcion: inp.dataset.nombre,
+          um: inp.dataset.um || "UN",
+          cantidad: cant,
+          observacion: (document.getElementById("obs_" + id)?.value || "").trim()
+        });
+      }
+    });
+    if (!items.length) {
+      mostrarNotificacion("Ingrese una cantidad mayor a 0 en al menos un insumo.", "error");
+      return;
+    }
+
+    const { data: ult } = await db.from("pedidos").select("folio").order("folio", { ascending: false }).limit(1);
+    const folio = (ult && ult.length ? Number(ult[0].folio) || 0 : 0) + 1;
+    const ahoraIso = new Date().toISOString();
+    const esCoord = Boolean(CONFIG_USUARIO_ACTUAL && CONFIG_USUARIO_ACTUAL.esCoordinador);
+
+    const filas = items.map(it => ({
+      folio,
+      solicitante: USUARIO_LOGUEADO,
+      sucursal: suc,
+      id_insumo: String(it.id_insumo),
+      descripcion: it.descripcion,
+      um: it.um,
+      cantidad: it.cantidad,
+      estado: "PENDIENTE_COORDINADOR",
+      notas,
+      observacion: it.observacion,
+      fecha_hora_solicitud: ahoraIso,
+      fecha_hora_coordinador: esCoord ? ahoraIso : null,
+      usuario_coordinador: esCoord ? USUARIO_LOGUEADO : null
+    }));
+
+    const { error } = await db.from("pedidos").insert(filas);
+    if (error) {
+      mostrarNotificacion("Error al enviar pedido: " + error.message, "error");
+      return;
+    }
+
+    const hoyStr = new Date().toLocaleDateString("es-CL");
+    const htmlSolicitud = generarHtmlComprobanteOriginal({
+      tipoDocumento: "SOLICITUD",
+      numero: folio,
+      entregadoA: suc,
+      fecha: hoyStr,
+      notas,
+      incluirFirmaEntrega: true,
+      filas: items.map(it => {
+        const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(it.id_insumo));
+        return {
+          categoria: insCache?.categoria || "General",
+          codigo: it.id_insumo,
+          descripcion: it.descripcion,
+          um: it.um || "UN",
+          cantidad: it.cantidad,
+          fechaVencimiento: "S/V",
+          observacion: it.observacion
+        };
+      })
+    });
+    imprimirHtmlEnVentana(`SOLICITUD N° ${folio}`, htmlSolicitud);
+
+    document.querySelectorAll(".cantidad-solicitar").forEach(i => i.value = "0");
+    document.querySelectorAll(".observacion-solicitar").forEach(o => o.value = "");
+    document.getElementById("pedidoNotas").value = "";
+    mostrarNotificacion(`¡Solicitud de Pedido N° ${folio} enviada con éxito!`);
+  }
+
+  async function cargarPedidosPreAprobacionDT() {
+    const tbody = document.getElementById("tbodyPreAprobacionDT");
+    const esCoordSolo = Boolean(CONFIG_USUARIO_ACTUAL && CONFIG_USUARIO_ACTUAL.esCoordinador && !CONFIG_USUARIO_ACTUAL.esDT);
+    const esDT = Boolean(CONFIG_USUARIO_ACTUAL && CONFIG_USUARIO_ACTUAL.esDT);
+
+    let query = db.from("pedidos").select("*").order("id", { ascending: true });
+    if (esCoordSolo) {
+      query = query.eq("estado", "PENDIENTE_COORDINADOR");
+    } else if (esDT) {
+      query = query.eq("estado", "APROBADO_COORDINADOR");
+    } else {
+      query = query.in("estado", ["PENDIENTE_COORDINADOR", "APROBADO_COORDINADOR", "PRE-APROBACION"]);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger">Error al cargar solicitudes: ${error.message}</td></tr>`;
+      return;
+    }
+
+    let lista = data || [];
+    if (esCoordSolo && Array.isArray(CONFIG_USUARIO_ACTUAL.sucursales)) {
+      const permitidas = CONFIG_USUARIO_ACTUAL.sucursales.map(s => normalizarTexto(s));
+      lista = lista.filter(p => permitidas.includes(normalizarTexto(p.sucursal)));
+    }
+
+    if (!lista.length) {
+      const msgVacio = esCoordSolo
+        ? "No hay solicitudes pendientes de aprobación en tus sucursales asignadas."
+        : (esDT
+            ? "No hay solicitudes aprobadas por coordinador esperando V° B° final."
+            : "No hay solicitudes esperando aprobación.");
+      tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">${msgVacio}</td></tr>`;
+      actualizarContadorDT();
+      return;
+    }
+
+    tbody.innerHTML = lista.map(p => `
+      <tr>
+        <td class="text-center"><input type="checkbox" class="check-dt-item" data-id="${p.id}" onchange="actualizarContadorDT()"></td>
+        <td><small>${fmtFechaHora(p.fecha_hora_solicitud || p.created_at)}</small></td>
+        <td><strong>${p.solicitante}</strong></td>
+        <td><span class="badge bg-secondary">${p.sucursal}</span></td>
+        <td><span class="badge bg-dark">${p.id_insumo}</span></td>
+        <td><strong>${p.descripcion}</strong></td>
+        <td class="text-center fw-bold">${p.um}</td>
+        <td><input type="number" step="0.01" min="0.01" class="form-control form-control-sm text-center input-dt-cantidad mx-auto" style="max-width:90px;" value="${p.cantidad}"></td>
+        <td><small>${p.observacion || ""}</small></td>
+      </tr>
+    `).join("");
+    actualizarContadorDT();
+  }
+
+  function seleccionarTodosDT(m) {
+    document.querySelectorAll(".check-dt-item").forEach(c => c.checked = m.checked);
+    actualizarContadorDT();
+  }
+
+  function actualizarContadorDT() {
+    document.getElementById("lblContadorDT").innerText = document.querySelectorAll(".check-dt-item:checked").length;
+  }
+
+  async function ejecutarLiberacionMasivaDT() {
+    const checks = document.querySelectorAll(".check-dt-item:checked");
+    if (!checks.length) {
+      mostrarNotificacion("Selecciona al menos una solicitud.", "info");
+      return;
+    }
+    const ahoraIso = new Date().toISOString();
+    const esCoordSolo = Boolean(CONFIG_USUARIO_ACTUAL && CONFIG_USUARIO_ACTUAL.esCoordinador && !CONFIG_USUARIO_ACTUAL.esDT);
+    const nuevoEstado = esCoordSolo ? "APROBADO_COORDINADOR" : "APROBADO_DT";
+
+    for (const c of checks) {
+      const id = Number(c.dataset.id);
+      const cant = parseFloat(c.closest("tr").querySelector(".input-dt-cantidad").value) || 0;
+      if (id > 0 && cant > 0) {
+        const updatePayload = esCoordSolo
+          ? { estado: nuevoEstado, cantidad: cant, fecha_hora_coordinador: ahoraIso, usuario_coordinador: USUARIO_LOGUEADO }
+          : { estado: nuevoEstado, cantidad: cant, fecha_hora_dt: ahoraIso, usuario_dt: USUARIO_LOGUEADO };
+        await db.from("pedidos").update(updatePayload).eq("id", id);
+      }
+    }
+    mostrarNotificacion(esCoordSolo
+      ? `Se aprobaron ${checks.length} ítems y pasaron a V° B° del Director Técnico.`
+      : `V° B° final otorgado a ${checks.length} ítems; enviados a Bodega.`);
+    cargarPedidosPreAprobacionDT();
+  }
+
+  async function cargarPedidosPendientesAdmin() {
+    await cargarCatalogosIniciales();
+    const stockMap = {};
+    INSUMOS_MONITOR_CACHE.forEach(i => stockMap[i.id] = i.stock);
+
+    const { data } = await db.from("pedidos").select("*").eq("estado", "APROBADO_DT").order("id", { ascending: true });
+    PEDIDOS_CARGADOS_CACHE = (data || []).map(p => ({
+      ...p,
+      stockDisponible: stockMap[String(p.id_insumo)] ?? 0
+    }));
+
+    const tbody = document.getElementById("tbodyAdminPedidos");
+    if (!PEDIDOS_CARGADOS_CACHE.length) {
+      tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted">No hay solicitudes con V° B° del DT pendientes de despacho.</td></tr>';
+      actualizarContadorSeleccionados();
+      return;
+    }
+    tbody.innerHTML = PEDIDOS_CARGADOS_CACHE.map((p, idx) => {
+      const sinStock = p.stockDisponible < p.cantidad;
+      const checkHtml = `<input type="checkbox" class="check-pedido-item" data-index="${idx}" data-sin-stock="${sinStock ? "1" : "0"}" onchange="actualizarContadorSeleccionados()">${sinStock ? ` <i class="bi bi-x-circle-fill text-danger" title="Sin stock para despachar"></i>` : ""}`;
+
+      return `<tr>
+        <td class="text-center" id="celda_check_${idx}">${checkHtml}</td>
+        <td><small>${fmtFechaHora(p.fecha_hora_solicitud || p.created_at)}</small></td>
+        <td><strong>${p.solicitante}</strong></td>
+        <td><span class="badge bg-secondary">${p.sucursal}</span></td>
+        <td><span class="badge bg-dark">${p.id_insumo}</span></td>
+        <td><strong>${p.descripcion}</strong></td>
+        <td class="text-center fw-bold">${p.um}</td>
+        <td class="text-center"><input type="number" step="0.01" min="0" class="form-control form-control-sm text-center fw-bold mx-auto" style="max-width:90px;" id="admin_cant_${idx}" value="${p.cantidad}" oninput="validarCantidadDespachoDinamica(${idx})"></td>
+        <td class="text-center"><span class="badge ${sinStock ? "bg-danger" : "bg-success"}">${p.stockDisponible}</span></td>
+        <td><input type="date" class="form-control form-control-sm" id="admin_venc_${idx}"></td>
+        <td><input type="text" class="form-control form-control-sm" id="admin_obs_${idx}" value="${p.observacion || ""}"></td>
+      </tr>`;
+    }).join("");
+    actualizarContadorSeleccionados();
+  }
+
+  function validarCantidadDespachoDinamica(idx) {
+    const p = PEDIDOS_CARGADOS_CACHE[idx];
+    const cant = parseFloat(document.getElementById("admin_cant_" + idx)?.value) || 0;
+    const celda = document.getElementById("celda_check_" + idx);
+    if (!p || !celda) return;
+    const sinStock = !(cant >= 0 && cant <= p.stockDisponible);
+    celda.innerHTML = `<input type="checkbox" class="check-pedido-item" data-index="${idx}" data-sin-stock="${sinStock ? "1" : "0"}" onchange="actualizarContadorSeleccionados()">${sinStock ? ` <i class="bi bi-x-circle-fill text-danger" title="Sin stock para despachar"></i>` : ""}`;
+    actualizarContadorSeleccionados();
+  }
+
+  function seleccionarTodosLosPedidos(m) {
+    document.querySelectorAll(".check-pedido-item").forEach(c => c.checked = m.checked);
+    actualizarContadorSeleccionados();
+  }
+
+  function actualizarContadorSeleccionados() {
+    const checks = Array.from(document.querySelectorAll(".check-pedido-item:checked"));
+    const n = checks.length;
+    const haySinStock = checks.some(c => c.dataset.sinStock === "1");
+
+    document.getElementById("lblContadorSeleccionados").innerText = n;
+    document.getElementById("btnDespachoGlobal").disabled = (n === 0 || haySinStock);
+
+    const btnDesc = document.getElementById("btnDescartarSeleccionados");
+    if (btnDesc) btnDesc.disabled = (n === 0);
+  }
+
+  async function descartarPedidosSeleccionados() {
+    const checks = document.querySelectorAll(".check-pedido-item:checked");
+    if (!checks.length) return;
+    if (!confirm(`¿Descartar ${checks.length} solicitud(es) seleccionada(s) sin descontar stock?`)) return;
+
+    const ids = Array.from(checks)
+      .map(cb => PEDIDOS_CARGADOS_CACHE[Number(cb.dataset.index)]?.id)
+      .filter(Boolean);
+
+    if (!ids.length) return;
+
+    const { error } = await db
+      .from("pedidos")
+      .update({ estado: "DESCARTADO" })
+      .in("id", ids);
+
+    if (error) {
+      mostrarNotificacion("Error al descartar pedidos: " + error.message, "error");
+      return;
+    }
+
+    mostrarNotificacion(`Se descartaron ${ids.length} solicitud(es) de la bandeja.`, "info");
+    cargarPedidosPendientesAdmin();
+  }
+
+  async function procesarDespachoMasivoGlobal() {
+  const checks = document.querySelectorAll(".check-pedido-item:checked");
+  if (!checks.length) return;
+
+  const { data: ult } = await db
+    .from("historial")
+    .select("correlativo")
+    .eq("tipo", "SALIDA")
+    .order("correlativo", { ascending: false })
+    .limit(1);
+
+  const correlativo = (ult && ult.length ? Number(ult[0].correlativo) || 0 : 0) + 1;
+
+  const filasComprobante = [];
+  const itemsAdecuados = [];
+  const idsPedidosDespachados = new Set();
+  const codigosDespachados = new Set();
+  const foliosAfectados = new Set();
+  const sucursalesAfectadas = new Set();
+  let primerPedido = null;
+
+  for (const cb of checks) {
+    const idx = Number(cb.dataset.index);
+    const p = PEDIDOS_CARGADOS_CACHE[idx];
+    if (!p) continue;
+    if (!primerPedido) primerPedido = p;
+
+    idsPedidosDespachados.add(String(p.id));
+    codigosDespachados.add(String(p.id_insumo));
+    if (p.folio != null && String(p.folio).trim() !== "") foliosAfectados.add(String(p.folio));
+    if (p.sucursal) sucursalesAfectadas.add(String(p.sucursal));
+
+    const cantSolicitada = Number(p.cantidad) || 0;
+    const cantFinal = parseFloat(document.getElementById("admin_cant_" + idx).value) || 0;
+    const venc = document.getElementById("admin_venc_" + idx).value || "S/V";
+    const obs = (document.getElementById("admin_obs_" + idx).value || "").trim();
+
+    await db.from("historial").insert({
+      operador: USUARIO_LOGUEADO,
+      tipo: "SALIDA",
+      destino_origen: p.sucursal,
+      referencia_nota: `Solicitud N° ${p.folio}`,
+      id_insumo: String(p.id_insumo),
+      descripcion: p.descripcion,
+      cantidad: cantFinal,
+      fecha_vencimiento: venc,
+      correlativo,
+      notas: obs,
+      bodega_origen: "BULNES"
+    });
+
+    const idFiltro = /^\d+$/.test(String(p.id_insumo)) ? Number(p.id_insumo) : p.id_insumo;
+    const nuevoStock = Math.max(0, Number(p.stockDisponible) - cantFinal);
+
+    await db.from(TABLA_INVENTARIO)
+      .update({ stock: nuevoStock })
+      .eq("id", idFiltro);
+
+    await db.from("pedidos")
+      .update({ estado: "DESPACHADO", fecha_vencimiento: venc })
+      .eq("id", p.id);
+
+    const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(p.id_insumo));
+    filasComprobante.push({
+      categoria: insCache?.categoria || "General",
+      codigo: p.id_insumo,
+      descripcion: p.descripcion,
+      um: p.um || "UN",
+      cantidad: cantFinal,
+      fechaVencimiento: venc,
+      observacion: obs
+    });
+
+    if (cantFinal !== cantSolicitada) {
+      itemsAdecuados.push({
+        codigo: p.id_insumo,
+        descripcion: p.descripcion,
+        um: p.um || "UN",
+        cantSolicitada,
+        cantDespachada: cantFinal,
+        diferencia: cantFinal - cantSolicitada
+      });
+    }
+  }
+
+  // Buscar todos los ítems de la misma solicitud (folio) que quedaron sin despachar en este lote
+  if (foliosAfectados.size > 0) {
+    const foliosNums = Array.from(foliosAfectados)
+      .map(f => (/^\d+$/.test(f) ? Number(f) : f));
+
+    const { data: restoSolicitud } = await db
+      .from("pedidos")
+      .select("*")
+      .in("folio", foliosNums);
+
+    const stockActualMap = {};
+    INSUMOS_MONITOR_CACHE.forEach(i => { stockActualMap[String(i.id)] = Number(i.stock) || 0; });
+
+    (restoSolicitud || []).forEach(pResto => {
+      const yaProcesado = idsPedidosDespachados.has(String(pResto.id)) || codigosDespachados.has(String(pResto.id_insumo));
+      if (yaProcesado) return;
+      if (String(pResto.estado || "").toUpperCase() === "DESPACHADO") return;
+
+      const cantSol = Number(pResto.cantidad) || 0;
+      if (cantSol <= 0) return;
+
+      const cod = String(pResto.id_insumo);
+      const stockReal = stockActualMap[cod] ?? 0;
+
+      // Si no hay stock suficiente para cubrir lo solicitado (o no se despachó), se registra el ajuste/recorte
+      if (stockReal < cantSol || stockReal <= 0) {
+        itemsAdecuados.push({
+          codigo: cod,
+          descripcion: pResto.descripcion,
+          um: pResto.um || "UN",
+          cantSolicitada: cantSol,
+          cantDespachada: 0,
+          diferencia: 0 - cantSol
+        });
+      }
+    });
+  }
+
+  const hoyStr = new Date().toLocaleDateString("es-CL");
+  const htmlComprobante = generarHtmlComprobanteOriginal({
+    tipoDocumento: "SALIDA",
+    numero: correlativo,
+    solicitudNumero: primerPedido?.folio || "",
+    entregadoA: primerPedido?.sucursal || "",
+    fecha: hoyStr,
+    incluirFirmaEntrega: true,
+    filas: filasComprobante
+  });
+
+  let htmlFinal = htmlComprobante;
+  if (itemsAdecuados.length > 0) {
+    const solNum = primerPedido?.folio || "S/N";
+    const htmlDeclaracion = generarHtmlDeclaracionAdecuacion({
+      solicitudNumero: solNum,
+      sucursalDestino: primerPedido?.sucursal || "",
+      salidaNumero: correlativo,
+      fechaEmision: fmtFechaCorta(new Date()),
+      solicitanteNombre: primerPedido?.solicitante || "Coordinador / Solicitante de Pedido",
+      itemsAdecuados
+    });
+    htmlFinal += `<div style="page-break-before: always; break-before: page;"></div>${htmlDeclaracion}`;
+  }
+
+  imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlFinal);
+
+  mostrarNotificacion(`Se despacharon ${checks.length} ítems bajo Salida N° ${correlativo}.`);
+  cargarPedidosPendientesAdmin();
+  recargarTablaMonitor();
+}
+  function poblarSelectorSucursalesTrazabilidad(filas) {
+    const sel = document.getElementById("filtroSucursalTrazabilidad");
+    if (!sel) return;
+    const valorActual = sel.value;
+    const desdeDatos = (filas || []).map(f => (f.sucursal || "").trim()).filter(Boolean);
+    const unicas = Array.from(new Set([...SUCURSALES_CONOCIDAS, ...desdeDatos])).sort((a, b) => a.localeCompare(b, "es"));
+
+    sel.innerHTML = '<option value="">Todas las sucursales</option>' +
+      unicas.map(s => `<option value="${s}">${s}</option>`).join("");
+
+    if (valorActual && unicas.includes(valorActual)) {
+      sel.value = valorActual;
+    }
+  }
+
+  function obtenerClaveMes(p) {
+    const raw = p.fecha_hora_solicitud || p.created_at;
+    if (!raw) return "";
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  async function cargarModuloTrazabilidad() {
+    const tbody = document.getElementById("tbodyTrazabilidad");
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">⌛ Cargando trazabilidad...</td></tr>';
+
+    const { data: pedidos, error } = await db
+      .from("pedidos")
+      .select("*")
+      .order("id", { ascending: false })
+      .limit(500);
+
+    if (error) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-3">Error al cargar trazabilidad: ${error.message}</td></tr>`;
+      return;
+    }
+
+    const { data: despachos } = await db
+      .from("historial")
+      .select("referencia_nota, id_insumo, fecha_vencimiento")
+      .eq("tipo", "SALIDA");
+
+    const vctoPorSol = {};
+    (despachos || []).forEach(h => {
+      const match = String(h.referencia_nota || "").match(/\d+/);
+      const folio = match ? match[0] : "";
+      if (folio) {
+        vctoPorSol[`${folio}_${String(h.id_insumo)}`] = h.fecha_vencimiento || "S/V";
+      }
+    });
+
+    TRAZABILIDAD_CACHE = (pedidos || []).map(p => ({
+      ...p,
+      vctoFinal: p.fecha_vencimiento || vctoPorSol[`${p.folio}_${String(p.id_insumo)}`] || "S/V"
+    }));
+
+    poblarSelectorSucursalesTrazabilidad(TRAZABILIDAD_CACHE);
+    filtrarTrazabilidad();
+  }
+
+  function filtrarTrazabilidad() {
+    const mesSel = document.getElementById("filtroMesTrazabilidad")?.value || "";
+    const sucSel = (document.getElementById("filtroSucursalTrazabilidad")?.value || "").trim().toUpperCase();
+    const q = (document.getElementById("txtBuscarTrazabilidad")?.value || "").toLowerCase().trim();
+
+    const lista = (TRAZABILIDAD_CACHE || []).filter(r => {
+      if (mesSel && obtenerClaveMes(r) !== mesSel) return false;
+      if (sucSel && normalizarTexto(r.sucursal) !== normalizarTexto(sucSel)) return false;
+      if (q) {
+        const coincide =
+          String(r.sucursal || "").toLowerCase().includes(q) ||
+          String(r.descripcion || "").toLowerCase().includes(q) ||
+          String(r.id_insumo || "").toLowerCase().includes(q) ||
+          String(r.folio || "").toLowerCase().includes(q) ||
+          String(r.solicitante || "").toLowerCase().includes(q);
+        if (!coincide) return false;
+      }
+      return true;
+    });
+
+    TRAZABILIDAD_FILTRADA_CACHE = lista;
+
+    const tbody = document.getElementById("tbodyTrazabilidad");
+    if (!tbody) return;
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No hay registros de trazabilidad para el filtro seleccionado.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = lista.map(r => `
+      <tr>
+        <td><small>${fmtFechaHora(r.fecha_hora_solicitud || r.created_at)}</small></td>
+        <td><small>${fmtFechaHora(r.fecha_hora_coordinador)}</small></td>
+        <td><small>${fmtFechaHora(r.fecha_hora_dt)}</small></td>
+        <td><span class="badge bg-secondary">${r.sucursal || ""}</span></td>
+        <td><strong>${r.descripcion || ""}</strong> <small class="text-muted">(${r.id_insumo || ""})</small></td>
+        <td class="text-center fw-bold">${r.cantidad ?? 0}</td>
+        <td class="text-center">${r.um || "UN"}</td>
+        <td class="text-center"><span class="badge bg-light text-dark border">${r.vctoFinal}</span></td>
+      </tr>
+    `).join("");
+  }
+
+  function exportarTrazabilidadExcel() {
+    const filas = TRAZABILIDAD_FILTRADA_CACHE.length ? TRAZABILIDAD_FILTRADA_CACHE : TRAZABILIDAD_CACHE;
+    if (!filas || !filas.length) {
+      mostrarNotificacion("No hay registros de trazabilidad para exportar.", "info");
+      return;
+    }
+
+    const mesSel = document.getElementById("filtroMesTrazabilidad")?.value || "todos";
+    const sucSel = (document.getElementById("filtroSucursalTrazabilidad")?.value || "todas").replace(/[^a-zA-Z0-9_-]/g, "_");
+
+    const encabezados = [
+      "F. y Hora Solicitud",
+      "F. y Hora Aprob. Coordinador",
+      "F. y Hora V°B° Dir. Técnico",
+      "Sucursal",
+      "Código Insumo",
+      "Insumo",
+      "Cantidad",
+      "U.M.",
+      "Fecha Vcto",
+      "Solicitante",
+      "Folio",
+      "Estado"
+    ];
+
+    const escaparCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+    const lineas = [
+      encabezados.map(escaparCsv).join(";"),
+      ...filas.map(r => [
+        fmtFechaHora(r.fecha_hora_solicitud || r.created_at),
+        fmtFechaHora(r.fecha_hora_coordinador),
+        fmtFechaHora(r.fecha_hora_dt),
+        r.sucursal || "",
+        r.id_insumo || "",
+        r.descripcion || "",
+        r.cantidad ?? 0,
+        r.um || "UN",
+        r.vctoFinal || "S/V",
+        r.solicitante || "",
+        r.folio || "",
+        r.estado || ""
+      ].map(escaparCsv).join(";"))
+    ];
+
+    const bom = "\uFEFF";
+    const blob = new Blob([bom + lineas.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Trazabilidad_${sucSel}_${mesSel}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    mostrarNotificacion(`Se exportaron ${filas.length} filas a Excel (.csv).`);
+  }
+
+  async function consultarReporteMensualBackend() {
+    const sucursal = document.getElementById("reporteSucursalSelect").value;
+    const mes = parseInt(document.getElementById("reporteMesSelect").value, 10);
+    const anio = parseInt(document.getElementById("reporteAnioInput").value, 10);
+
+    const inicio = new Date(anio, mes - 2, 20, 0, 0, 0).toISOString();
+    const fin = new Date(anio, mes - 1, 5, 23, 59, 59).toISOString();
+
+    const { data: pedidos } = await db
+      .from("pedidos")
+      .select("*")
+      .eq("sucursal", sucursal)
+      .gte("created_at", inicio)
+      .lte("created_at", fin);
+
+    const { data: salidas } = await db
+      .from("historial")
+      .select("*")
+      .eq("tipo", "SALIDA")
+      .eq("destino_origen", sucursal)
+      .gte("created_at", inicio)
+      .lte("created_at", fin);
+
+    const cons = {};
+    (pedidos || []).forEach(p => {
+      const cod = String(p.id_insumo);
+      if (!cons[cod]) {
+        cons[cod] = { codigo: cod, insumo: p.descripcion, um: p.um || "UN", cantPedido: 0, cantDespachada: 0, sols: new Set(), sals: new Set() };
+      }
+      cons[cod].cantPedido += Number(p.cantidad) || 0;
+      if (p.folio) cons[cod].sols.add(String(p.folio));
+    });
+
+    (salidas || []).forEach(s => {
+      const cod = String(s.id_insumo);
+      if (!cons[cod]) {
+        cons[cod] = { codigo: cod, insumo: s.descripcion, um: "UN", cantPedido: 0, cantDespachada: 0, sols: new Set(), sals: new Set() };
+      }
+      cons[cod].cantDespachada += Number(s.cantidad) || 0;
+      if (s.correlativo) cons[cod].sals.add(String(s.correlativo));
+    });
+
+    const filas = Object.values(cons).map(x => ({
+      ...x,
+      diferencia: x.cantPedido - x.cantDespachada,
+      solicitudesTexto: x.sols.size ? Array.from(x.sols).join(", ") : "S/N",
+      salidasTexto: x.sals.size ? Array.from(x.sals).join(", ") : "S/N"
+    }));
+
+    ULTIMO_REPORTE_MENSUAL = { sucursal, mes, anio, filas };
+    document.getElementById("lblSucursalReporte").innerText = sucursal;
+    document.getElementById("lblMesAnioReporte").innerText = `${mes} / ${anio}`;
+    document.getElementById("btnDescargarPdfReporte").disabled = filas.length === 0;
+
+    const tbody = document.getElementById("tbodyReporteMensual");
+    if (!filas.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No se encontraron movimientos en el ciclo seleccionado.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = filas.map(item => {
+      const claseDif = item.diferencia > 0
+        ? "text-danger fw-bold"
+        : (item.diferencia < 0 ? "text-warning fw-bold" : "text-muted");
+      return `
+      <tr>
+        <td><strong>${item.insumo}</strong> <small class="text-muted">(${item.codigo})</small></td>
+        <td class="text-center">${item.um}</td>
+        <td class="text-center fw-bold text-primary">${item.cantPedido}</td>
+        <td class="text-center"><span class="badge bg-secondary">${item.solicitudesTexto}</span></td>
+        <td class="text-center fw-bold text-success">${item.cantDespachada}</td>
+        <td class="text-center ${claseDif}">${item.diferencia}</td>
+        <td class="text-center"><span class="badge bg-dark">${item.salidasTexto}</span></td>
+      </tr>`;
+    }).join("");
+  }
+
+  function descargarPdfReporteMensual() {
+    if (!ULTIMO_REPORTE_MENSUAL) return;
+    const { sucursal, mes, anio, filas } = ULTIMO_REPORTE_MENSUAL;
+    const rows = filas.map(f =>
+      `<tr><td>${f.insumo} (${f.codigo})</td><td>${f.um}</td><td>${f.cantPedido}</td><td>${f.solicitudesTexto}</td><td>${f.cantDespachada}</td><td>${f.diferencia}</td><td>${f.salidasTexto}</td></tr>`
+    ).join("");
+    imprimirHtmlEnVentana(`Reporte_${sucursal}_${mes}_${anio}`, `
+      <h3>REPORTE MENSUAL (${mes}/${anio})</h3>
+      <p><strong>Sucursal:</strong> ${sucursal}</p>
+      <table><thead><tr><th>Insumo</th><th>U.M.</th><th>Cant. Pedido</th><th>N° Solicitud</th><th>Cant. Despachada</th><th>Diferencia</th><th>N° Salida</th></tr></thead><tbody>${rows}</tbody></table>
+    `);
+  }
+
+  function procesarArchivoCSV() {
+    const fileInput = document.getElementById("archivoCSV");
+    if (!fileInput.files.length) {
+      mostrarNotificacion("Seleccione un archivo .CSV primero.", "error");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const lineas = e.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let insertados = 0;
+      for (let i = 0; i < lineas.length; i++) {
+        const cols = lineas[i].split(",").map(c => c.trim());
+        if (cols.length < 4 || cols[0].toUpperCase() === "TIPO") continue;
+        const tipo = cols[0].toUpperCase();
+        const destino = cols[1] || "";
+        const idInsumo = cols[2];
+        const cant = parseFloat(cols[3]) || 0;
+        const venc = cols[4] || "S/V";
+        const bodega = (cols[5] || "BULNES").toUpperCase();
+        const nota = cols[6] || "";
+        const ins = INSUMOS_MONITOR_CACHE.find(x => x.id === idInsumo);
+        if (!idInsumo || cant <= 0) continue;
+
+        await db.from("historial").insert({
+          operador: USUARIO_LOGUEADO,
+          tipo,
+          destino_origen: destino,
+          referencia_nota: nota,
+          id_insumo: idInsumo,
+          descripcion: ins ? ins.nombre : idInsumo,
+          cantidad: cant,
+          fecha_vencimiento: venc,
+          correlativo: i + 1,
+          notas: nota,
+          bodega_origen: bodega
+        });
+        insertados++;
+      }
+      mostrarNotificacion(`Importación CSV completada: ${insertados} filas registradas.`);
+    };
+    reader.readAsText(fileInput.files[0]);
+  }
+
+  function cerrarSesion() {
+    USUARIO_LOGUEADO = "";
+    ROL_LOGUEADO = "";
+    CONFIG_USUARIO_ACTUAL = null;
+    SESION_ES_UTM = false;
+    LOTE_MANUAL_ITEMS = [];
+    PEDIDOS_CARGADOS_CACHE = [];
+    TRAZABILIDAD_CACHE = [];
+    TRAZABILIDAD_FILTRADA_CACHE = [];
+    ULTIMO_REPORTE_MENSUAL = null;
+
+    document.querySelectorAll(".tab-panel-content").forEach(p => {
+      p.classList.remove("active");
+      p.style.display = "none";
+    });
+    document.querySelectorAll(".nav-tabs-custom .nav-link").forEach(b => b.classList.remove("active"));
+
+    ["tbodyLoteManual", "tbodyPreAprobacionDT", "tbodyAdminPedidos", "tbodyMonitor", "tbodyMermas", "tbodySubbodegas", "tbodyReporteMensual", "tbodyCarroPedido", "tbodyTrazabilidad"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = "";
+    });
+
+    document.getElementById("seccionApp").classList.add("d-none");
+    document.getElementById("seccionLogin").classList.remove("d-none");
+    document.getElementById("loginUsuario").value = "";
+    document.getElementById("loginClave").value = "";
+  }
+</script>
+</body>
+</html>
